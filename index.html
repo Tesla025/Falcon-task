@@ -14,11 +14,13 @@ body{padding-bottom:110px}
 .signBtn{background:var(--lime);color:#111;border:none;padding:10px 18px;border-radius:20px;font-weight:900;cursor:pointer}
 .pillTitle{display:inline-block;background:var(--dark2);border:1px solid #2E5A2E;color:#fff;font-weight:900;font-size:26px;padding:10px 22px;border-radius:30px;margin:14px 0 6px}
 .subText{color:#D9F99D;font-size:14px;line-height:1.5;margin:6px 0 12px}
+/* CATEGORY PILLS - Modern */
 .catBar{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:none}
 .catBar::-webkit-scrollbar{display:none}
 .catPill{flex-shrink:0;border:none;background:var(--dark2);color:#D9F99D;padding:10px 16px;border-radius:20px;font-weight:800;cursor:pointer;border:1px solid #2E5A2E;white-space:nowrap}
 .catPill.active{background:var(--lime);color:#111;border-color:var(--lime);box-shadow:0 4px 14px rgba(163,230,53,.4)}
 .catPill:active{transform:scale(.96)}
+/* MODERN HOME BUTTONS - Gradient cards */
 .homeGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
 .homeCard{border-radius:22px;padding:16px;cursor:pointer;position:relative;overflow:hidden;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 8px 20px rgba(0,0,0,.25)}
 .homeCard:active{transform:scale(.97)}
@@ -55,18 +57,19 @@ input,select,textarea{width:100%;padding:13px;border-radius:14px;border:1px soli
 .countBox{background:#111;color:var(--lime);border-radius:14px;padding:12px;text-align:center;font-weight:900;font-size:19px;margin:10px 0}
 .feeBox{background:#EEF2FF;border:1px solid #c7d2fe;border-radius:12px;padding:10px;font-size:13px;color:#111}
 .syncBar{background:var(--dark2);color:var(--lime);font-size:11px;text-align:center;padding:5px;border-radius:20px;margin:6px 0;border:1px solid #2E5A2E}
-.liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:4px;animation:blink 1s infinite}
-@keyframes blink{50%{opacity:.3}}
+.liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:4px;animation:blink 1.2s infinite;box-shadow:0 0 8px #22c55e}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(1.4)}}
 .autoBox{background:#DCFCE7;border:1px solid #86efac;border-radius:14px;padding:10px;font-size:13px;margin:10px 0;color:#111}
 .subRow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eee;color:#111}
 img.thumb{width:60px;height:60px;object-fit:cover;border-radius:50%;border:2px solid #fff;cursor:pointer;flex-shrink:0}
 img.thumbSmall{width:50px;height:50px;object-fit:cover;border-radius:50%;border:2px solid #fff;cursor:pointer;flex-shrink:0}
-.bottomNav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;display:none;padding:8px 6px 18px;box-shadow:0 -4px 20px rgba(0,0,0,.08);z-index:80;border-top:1px solid #f0f0f0}
-.navItem{flex:1;text-align:center;padding:6px 2px;border:none;background:transparent;cursor:pointer;color:#6b7280;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
-.navIcon{font-size:22px;width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;transition:all .2s ease}
-.navItem.active .navIcon{background:#FEF3C7;color:#D97706}
-.navItem.active{color:#D97706;font-weight:700}
-.navItem:active{transform:scale(.94)}
+.bottomNav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:calc(100% - 12px);max-width:418px;background:#fff;border-radius:28px;display:flex;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);z-index:80;border:2px solid var(--lime)}
+.navItem{flex:1;text-align:center;padding:7px 1px;border-radius:22px;cursor:pointer;color:#111;font-size:10px;font-weight:800;background:transparent;border:none}
+.navItem.active{background:#111;color:var(--lime)}
+.navIcon{font-size:19px;display:block}
+.menuPop{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:100}.menuPop.show{display:flex}
+.menuSheet{background:#fff;width:100%;max-width:430px;border-radius:26px 26px 0 0;padding:18px 16px 30px;max-height:88vh;overflow-y:auto;color:#111}
+/* DATA GRID MODERN */
 .bundleGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .bundleCard{background:var(--mint2);border-radius:20px;padding:14px;color:#111;cursor:pointer;border:2px solid transparent}
 .bundleCard.selected{border-color:#111;box-shadow:0 0 0 3px #A3E635}
@@ -79,13 +82,12 @@ img.thumbSmall{width:50px;height:50px;object-fit:cover;border-radius:50%;border:
 .walletTab{flex:1;border:none;padding:12px;border-radius:16px;font-weight:900;cursor:pointer;background:transparent;color:#111}
 .walletTab.active{background:#111;color:#A3E635}
 .saveBadge{background:#111;color:#A3E635;font-size:11px;padding:4px 8px;border-radius:20px;display:inline-block}
-.menuPop{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:100}.menuPop.show{display:flex}
-.menuSheet{background:#fff;width:100%;max-width:430px;border-radius:26px 26px 0 0;padding:18px 16px 30px;max-height:88vh;overflow-y:auto;color:#111}
 </style></head>
 <body>
 
 <div class="top"><div class="logoWrap" onclick="tapLogo()"><div class="logoCircle">🦅</div><div class="logoText">Falcon Task<small><br>Earn • Tasks • Data</small></div></div><button class="signBtn" id="topSignBtn" onclick="goAuth()">Sign in</button></div>
 
+<!-- WHATSAPP FLOATING - Customer Service 0547065660 -->
 <button class="waFloat" onclick="openWhatsApp('Hello Falcon Task, I need help')" title="Chat Customer Service on WhatsApp">💬</button>
 
 <div id="auth" class="wrap"><div id="syncStatus" class="syncBar"><span class="liveDot"></span><span id="syncTxt">FAST - Connecting...</span></div>
@@ -101,11 +103,14 @@ img.thumbSmall{width:50px;height:50px;object-fit:cover;border-radius:50%;border:
 <div id="main" class="wrap hidden"><div id="syncStatus2" class="syncBar"><span class="liveDot"></span><span id="syncTxt2">FAST - LIVE</span></div>
 <div class="pillTitle">Falcon Tasks</div><p class="subText">Welcome <b id="userName" style="color:#fff"></b> • <span id="userIdShow"></span> • <span class="saveBadge">✅ Saved to Server</span></p>
 
+<!-- BALANCE - Modern -->
 <div class="card" style="background:linear-gradient(135deg,#D6F0B0,#A3E635)"><small style="color:#555">Account Balance</small><br><b class="bal">GH₵ <span id="bal">0.00</span></b><br><small style="color:#555">🎁 Referral: GH₵ <span id="refEarnTop">0.00</span> • <span id="refCountTop">0</span> • Min Withdraw GH₵10</small><br><small style="color:#555">✅ Done: <b id="tasksDoneTop">0</b> • 📋 Available: <b id="tasksAvailTop">0</b> • 📶 Data: <b id="dataOrdersTop">0</b></small><button class="btn" style="margin-top:10px" onclick="bottomGo('wallet')">💰 Deposit / Withdraw →</button></div>
 
+<!-- CATEGORY BAR - Modern -->
 <div class="catBar"><button class="catPill active" id="cat-Home" onclick="setHomeCat('Home')">🏠 Home</button><button class="catPill" id="cat-Tasks" onclick="setHomeCat('Tasks')">📋 Tasks</button><button class="catPill" id="cat-Data" onclick="setHomeCat('Data')">📶 Data</button><button class="catPill" id="cat-Wallet" onclick="setHomeCat('Wallet')">💰 Wallet</button><button class="catPill" id="cat-Savings" onclick="setHomeCat('Savings')">💰 Savings</button><button class="catPill" id="cat-Referral" onclick="setHomeCat('Referral')">🎁 Referral</button></div>
 
 <div id="page-home">
+<!-- MODERN HOME BUTTONS -->
 <div class="homeGrid">
 <div class="homeCard h-tasks" onclick="bottomGo('tasks')"><div><div class="homeIcon">📋</div><b>Tasks</b><br><small>Do tasks, earn per task. Tap to view.</small></div><span style="font-weight:900">→</span></div>
 <div class="homeCard h-data" onclick="bottomGo('data')"><div><div class="homeIcon">📶</div><b>Buy Data</b><br><small>MTN • Telecel • AirtelTigo cheap bundles.</small></div><span style="font-weight:900">→</span></div>
@@ -118,6 +123,7 @@ img.thumbSmall{width:50px;height:50px;object-fit:cover;border-radius:50%;border:
 <div class="card"><b>💰 Savings Plans</b><div id="homePlans"></div><button class="btn2" onclick="showPage('savings')">View Savings →</button></div>
 </div>
 
+<!-- TASKS - MODERN + CATEGORY -->
 <div id="page-tasks" class="hidden"><button class="btn2" onclick="showPage('home')">← Back</button>
 <div class="cardDark"><b style="font-size:18px">📋 Tasks</b><p style="color:#D9F99D;font-size:13px;margin:6px 0">Pick category, do task, earn. You fit do same task many times.</p>
 <div class="catBar" id="taskCatBar"><button class="catPill active" data-taskcat="All" onclick="setTaskCat('All')">All</button><button class="catPill" data-taskcat="Follow" onclick="setTaskCat('Follow')">👥 Follow</button><button class="catPill" data-taskcat="Like" onclick="setTaskCat('Like')">❤️ Like</button><button class="catPill" data-taskcat="Watch" onclick="setTaskCat('Watch')">▶️ Watch</button><button class="catPill" data-taskcat="Share" onclick="setTaskCat('Share')">📤 Share</button><button class="catPill" data-taskcat="Other" onclick="setTaskCat('Other')">📋 Other</button></div>
@@ -128,6 +134,7 @@ img.thumbSmall{width:50px;height:50px;object-fit:cover;border-radius:50%;border:
 
 <div id="page-referral" class="hidden"><div class="card"><h3>🎁 Referral - GH₵0.50</h3><input id="refLink" readonly><button class="btn" onclick="copyRef()">📋 Copy Link</button><button class="btn btn-green" onclick="shareAll()">📤 Share To All Social Media</button><div id="refList"></div><button class="btn btn-wa" onclick="openWhatsApp('Hello, I need help with referral')">💬 Help on WhatsApp</button></div></div>
 
+<!-- DATA - MODERN + CATEGORY + POPUP FOR NUMBER -->
 <div id="page-data" class="hidden">
 <div class="cardDark"><b style="font-size:18px">📶 Buy Data Bundle</b><p style="color:#D9F99D;font-size:13px">Prices set by Admin. Tap bundle → Pop-up go come → Enter number → Buy.</p>
 <div class="catBar"><button class="catPill active" data-datacat="All" onclick="setDataNet('All')">All</button><button class="catPill" data-datacat="MTN" onclick="setDataNet('MTN')">🟡 MTN</button><button class="catPill" data-datacat="Telecel" onclick="setDataNet('Telecel')">🔴 Telecel</button><button class="catPill" data-datacat="AirtelTigo" onclick="setDataNet('AirtelTigo')">🔵 AirtelTigo</button></div>
@@ -136,6 +143,7 @@ img.thumbSmall{width:50px;height:50px;object-fit:cover;border-radius:50%;border:
 <div class="card"><h3>📶 My Data Orders</h3><div id="myDataOrders"></div><button class="btn btn-wa" onclick="openWhatsApp('Hello, my data order has issue')">💬 Data Not Received? Chat Us - 0547065660</button></div>
 </div>
 
+<!-- WALLET - MODERN + CATEGORY TABS -->
 <div id="page-wallet" class="hidden">
 <div class="cardDark"><b style="font-size:18px">💰 Wallet</b><p style="color:#D9F99D;font-size:13px">Balance: GH₵ <span id="walletBal">0.00</span> • Deposit auto in 15s • Withdraw min GH₵10</p>
 <div class="walletTabs"><button class="walletTab active" id="wTab-deposit" onclick="setWalletTab('deposit')">💰 Deposit</button><button class="walletTab" id="wTab-withdraw" onclick="setWalletTab('withdraw')">💸 Withdraw</button></div>
@@ -148,7 +156,7 @@ img.thumbSmall{width:50px;height:50px;object-fit:cover;border-radius:50%;border:
 </div>
 </div>
 
-<div id="page-savings" class="hidden"><div class="card"><h3>💰 Savings Plans</h3><div class="warn"><b>⚠️ No guaranteed profit.</b></div><div id="plansList"></div><div><b style="color:#fff">My Savings</b><div id="mySavings"></div></div></div>
+<div id="page-savings" class="hidden"><div class="card"><h3>💰 Savings Plans</h3><div class="warn"><b>⚠️ No guaranteed profit.</b></div><div id="plansList"></div><div><b style="color:#fff">My Savings</b><div id="mySavings"></div></div></div></div>
 </div>
 
 <div id="adminMain" class="wrap hidden"><h2 style="color:#fff">👑 ADMIN - FAST LIVE</h2><div id="syncStatus3" class="syncBar"><span class="liveDot"></span><span id="syncTxt3">FAST</span></div><div class="card"><b>⚡ LIVE ACTIVITY</b><div id="liveActivity" style="font-size:12px;color:#111">Waiting...</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn2" onclick="switchAdminTab('customers')">👥 Customers</button><button class="btn2" onclick="switchAdminTab('tasks')">📋 Tasks</button><button class="btn2" onclick="switchAdminTab('data')">📶 Data</button><button class="btn2" onclick="switchAdminTab('savings')">💰 Savings</button><button class="btn2" onclick="switchAdminTab('wallet')">💳 Wallet</button><button class="btn2" onclick="loadAdminAll(true)">🔄 Refresh All</button><button class="btn2" onclick="adminLogout()">🚪 Logout</button></div>
@@ -158,28 +166,14 @@ img.thumbSmall{width:50px;height:50px;object-fit:cover;border-radius:50%;border:
 <div id="adminTab-wallet" class="hidden"><div class="card"><h3>💰 Deposits</h3><div id="adminWallet"></div></div></div></div>
 
 <div class="bottomNav" id="bottomNav">
-  <button class="navItem active" id="nav-home" onclick="bottomGo('home')">
-    <span class="navIcon">🏠</span>
-    <span>Home</span>
-  </button>
-  <button class="navItem" id="nav-data" onclick="bottomGo('data')">
-    <span class="navIcon">📶</span>
-    <span>Buy Data</span>
-  </button>
-  <button class="navItem" id="nav-tasks" onclick="bottomGo('tasks')">
-    <span class="navIcon">🎁</span>
-    <span>Earn</span>
-  </button>
-  <button class="navItem" id="nav-wallet" onclick="bottomGo('wallet')">
-    <span class="navIcon">🔍</span>
-    <span>Track</span>
-  </button>
-  <button class="navItem" id="nav-support" onclick="openWhatsApp('Hello Falcon Task, I need help')">
-    <span class="navIcon">💬</span>
-    <span>Support</span>
-  </button>
+<button class="navItem active" id="nav-home" onclick="bottomGo('home')"><span class="navIcon">🏠</span><span>Home</span></button>
+<button class="navItem" id="nav-tasks" onclick="bottomGo('tasks')"><span class="navIcon">⊞</span><span>Tasks</span></button>
+<button class="navItem" id="nav-data" onclick="bottomGo('data')"><span class="navIcon">📶</span><span>Data</span></button>
+<button class="navItem" id="nav-wallet" onclick="bottomGo('wallet')"><span class="navIcon">🛒</span><span>Wallet</span></button>
+<button class="navItem" id="nav-savings" onclick="bottomGo('savings')"><span class="navIcon">🧾</span><span>Savings</span></button>
 </div>
 
+<!-- DATA BUY POP-UP - Number enters HERE, not down -->
 <div id="dataModal" class="menuPop"><div class="menuSheet"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">📶 Buy Data</h3><button class="btn2" onclick="closeDataModal()">✕</button></div>
 <div id="dataModalContent" style="margin-top:12px"></div>
 <label class="small"><b>Phone Number to Receive Data</b></label>
@@ -198,764 +192,142 @@ img.thumbSmall{width:50px;height:50px;object-fit:cover;border-radius:50%;border:
 const DB_URL = "https://falcon-task-default-rtdb.firebaseio.com".replace(/\/$/,'');
 const DB_PATH = "/falconTaskDB";
 const WA_NUMBER = "233547065660"; const WA_DISPLAY = "0547065660";
-function openWhatsApp(text){ window.open('https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(text||'Hello Falcon Task, I need help'),'_blank'); }
-
-let DB = {
-  users:{}, referrals:[], tasks:[], completions:[], deposits:[], wd:[],
-  plans:[{name:'Plan 1',price:80,daily:1.5,days:80},{name:'Plan 2',price:150,daily:2.75,days:80}],
-  savings:[], savingsByUser:{},
-  bundles:[{id:'B1',net:'MTN',size:'1GB',price:4.5,active:true,cat:'MTN'},{id:'B2',net:'MTN',size:'2GB',price:8.5,active:true,cat:'MTN'},{id:'B3',net:'Telecel',size:'1GB',price:4.5,active:true,cat:'Telecel'},{id:'B4',net:'AirtelTigo',size:'1GB',price:4.5,active:true,cat:'AirtelTigo'}],
-  dataOrders:[], adminFees:0
-};
-
-let currentUser = '', proofImg = '', depProofImg = '', logoTaps = 0, logoTimer = null;
-let selectedBundleId = '', selectedDataNet = 'All', selectedTaskCat = 'All', selectedWalletTab = 'deposit';
-let outbox = [];
-const POST_FEE = 1;
-
-// ========== OPTIMIZED SYNC STATE ==========
-let lastSync = { tasks: 0, bundles: 0, plans: 0, full: 0 };
-let syncInProgress = false;
-let liveSource = null;
-let adaptiveInterval = 8000; // starts at 8s
-let isPageVisible = true;
-
-function norm(s){ return (s||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
-function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function tapLogo(){ logoTaps++; if(logoTimer) clearTimeout(logoTimer); logoTimer=setTimeout(()=>{logoTaps=0;},3000); if(logoTaps>=5){ logoTaps=0; showAdminAuth(); } }
+function openWhatsApp(text){ window.open('https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(text||'Hello Falcon Task, I need help'),' _blank'); }
+let DB={users:{},referrals:[],tasks:[],completions:[],deposits:[],wd:[],plans:[{name:'Plan 1',price:80,daily:1.5,days:80},{name:'Plan 2',price:150,daily:2.75,days:80}],savings:[],savingsByUser:{},bundles:[{id:'B1',net:'MTN',size:'1GB',price:4.5,active:true,cat:'MTN'},{id:'B2',net:'MTN',size:'2GB',price:8.5,active:true,cat:'MTN'},{id:'B3',net:'Telecel',size:'1GB',price:4.5,active:true,cat:'Telecel'},{id:'B4',net:'AirtelTigo',size:'1GB',price:4.5,active:true,cat:'AirtelTigo'}],dataOrders:[],adminFees:0};
+let currentUser='',proofImg='',depProofImg='',logoTaps=0,logoTimer=null,selectedBundleId='',selectedDataNet='All',selectedTaskCat='All',selectedWalletTab='deposit',outbox=[];
+const POST_FEE=1;
+function norm(s){return (s||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function tapLogo(){ logoTaps++; if(logoTimer) clearTimeout(logoTimer); logoTimer=setTimeout(function(){logoTaps=0;},3000); if(logoTaps>=5){ logoTaps=0; showAdminAuth(); } }
 function showAdminAuth(){ document.getElementById('auth').classList.add('hidden'); document.getElementById('main').classList.add('hidden'); document.getElementById('adminAuth').classList.remove('hidden'); document.getElementById('bottomNav').style.display='none'; }
-function goAuth(){ document.getElementById('adminAuth').classList.add('hidden'); document.getElementById('main').classList.add('hidden'); document.getElementById('adminMain').classList.add('hidden'); document.getElementById('auth').classList.remove('hidden'); document.getElementById('bottomNav').style.display='none'; }
-function bottomGo(p){ 
-  document.querySelectorAll('.navItem').forEach(e=>e.classList.remove('active')); 
-  let el = document.getElementById('nav-'+p); 
-  if(el) el.classList.add('active'); 
-  showPage(p); 
-}
+function goAuth(){ document.getElementById('adminAuth').classList.add('hidden'); document.getElementById('main').classList.add('hidden'); document.getElementById('adminMain').classList.add('hidden'); document.getElementById('auth').classList.remove('hidden'); }
+function bottomGo(p){ document.querySelectorAll('.navItem').forEach(e=>e.classList.remove('active')); let el=document.getElementById('nav-'+p); if(el) el.classList.add('active'); showPage(p); }
 function setHomeCat(p){ document.querySelectorAll('#main .catBar .catPill').forEach(e=>e.classList.remove('active')); let el=document.getElementById('cat-'+p); if(el) el.classList.add('active'); if(p==='Home') showPage('home'); if(p==='Tasks') showPage('tasks'); if(p==='Data') showPage('data'); if(p==='Wallet') showPage('wallet'); if(p==='Savings') showPage('savings'); if(p==='Referral') showPage('referral'); }
+function switchMainTab(p){ document.getElementById('tab-tasksBtn').classList.toggle('active', p==='tasks'); document.getElementById('tab-referralBtn').classList.toggle('active', p==='referral'); if(p==='tasks') showPage('tasks'); if(p==='referral') showPage('referral'); }
 function openImgViewer(src){ if(!src) return; document.getElementById('viewerImg').src=src; document.getElementById('imgViewer').classList.add('show'); }
 function closeImgViewer(){ document.getElementById('imgViewer').classList.remove('show'); }
 function safeKey(id){ return encodeURIComponent(String(id||'')).replace(/\./g,'%2E').replace(/\//g,'%2F'); }
 function safeDecode(k){ try{ return decodeURIComponent(k); }catch(e){ return k; } }
-
-function compressImage(file, cb){ 
-  let r = new FileReader(); 
-  r.onload = function(e){ 
-    let img = new Image(); 
-    img.onload = function(){ 
-      let canvas = document.createElement('canvas'); 
-      let w = img.width, h = img.height; 
-      let max = 480; // slightly lower for better performance
-      if(w > max || h > max){ let ratio = Math.min(max/w, max/h); w = Math.round(w*ratio); h = Math.round(h*ratio); } 
-      canvas.width = w; canvas.height = h; 
-      let ctx = canvas.getContext('2d'); 
-      ctx.drawImage(img,0,0,w,h); 
-      try{ cb(canvas.toDataURL('image/jpeg',0.45)); } catch(err){ cb(e.target.result); } 
-    }; 
-    img.onerror = function(){ cb(e.target.result); }; 
-    img.src = e.target.result; 
-  }; 
-  r.readAsDataURL(file); 
-}
-
-function lightUser(u){ 
-  if(!u) return u; 
-  let c = {}; 
-  Object.keys(u).forEach(k=>{ 
-    if(k==='deposits'||k==='wd'||k==='savings'||k==='dataOrders'){ 
-      c[k] = toArr(u[k]).map(x=>{ 
-        let y = {}; 
-        Object.keys(x||{}).forEach(kk=>{ if(kk!=='proofImg') y[kk]=x[kk]; }); 
-        return y; 
-      }); 
-    } else c[k] = u[k]; 
-  }); 
-  return c; 
-}
-
-function lightDB(d){ 
-  let c = JSON.parse(JSON.stringify(d||{})); 
-  Object.keys(c.users||{}).forEach(uid=>{ c.users[uid] = lightUser(c.users[uid]); }); 
-  ['completions','deposits'].forEach(k=>{ 
-    c[k] = toArr(c[k]).map(x=>{ 
-      let y = {}; 
-      Object.keys(x||{}).forEach(kk=>{ if(kk!=='proofImg') y[kk]=x[kk]; }); 
-      y.hasProof = !!x.proofImg; 
-      return y; 
-    }); 
-  }); 
-  return c; 
-}
-
-function saveLocal(){ 
-  try{ 
-    let light = lightDB(DB); 
-    light._v = Date.now(); 
-    localStorage.setItem('falconTaskDB', JSON.stringify(light)); 
-  }catch(e){ 
-    try{ 
-      localStorage.removeItem('falconTaskDB'); 
-      localStorage.setItem('falconTaskDB', JSON.stringify({users:DB.users, _v:Date.now()})); 
-    }catch(err){} 
-  } 
-}
-
-function loadLocal(){ 
-  try{ 
-    let d = JSON.parse(localStorage.getItem('falconTaskDB')||'null'); 
-    if(d && d.users) DB = d; 
-  }catch(e){} 
-  if(!DB.users) DB.users = {}; 
-  ['referrals','tasks','completions','deposits','wd','savings','bundles','dataOrders'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; }); 
-  if(!DB.savingsByUser) DB.savingsByUser = {}; 
-  if(!DB.bundles.length) DB.bundles = [{id:'B1',net:'MTN',size:'1GB',price:4.5,active:true},{id:'B2',net:'MTN',size:'2GB',price:8.5,active:true},{id:'B3',net:'Telecel',size:'1GB',price:4.5,active:true},{id:'B4',net:'AirtelTigo',size:'1GB',price:4.5,active:true}]; 
-  if(!Array.isArray(DB.plans)||!DB.plans.length) DB.plans = [{name:'Plan 1',price:80,daily:1.5,days:80},{name:'Plan 2',price:150,daily:2.75,days:80}]; 
-  try{ outbox = JSON.parse(localStorage.getItem('falconOutbox')||'[]'); }catch(e){ outbox = []; } 
-}
-
-function saveOutbox(){ try{ localStorage.setItem('falconOutbox', JSON.stringify(outbox)); }catch(e){} }
-
-// ========== OPTIMIZED CLOUD FETCH ==========
-async function cloudFetch(path, opts){ 
-  let lastErr = null; 
-  for(let i=0; i<3; i++){ 
-    try{ 
-      let c = new AbortController(); 
-      let to = setTimeout(()=>c.abort(), 7000); // slightly tighter timeout
-      let r = await fetch(DB_URL + DB_PATH + path + '.json', {
-        signal: c.signal, 
-        ...(opts||{}), 
-        headers: {'Content-Type':'application/json', ...((opts&&opts.headers)||{})}
-      }); 
-      clearTimeout(to); 
-      if(!r.ok) throw new Error('HTTP '+r.status); 
-      if(opts && opts.method && opts.method !== 'GET') return true; 
-      return await r.json(); 
-    }catch(e){ 
-      lastErr = e; 
-      await new Promise(res => setTimeout(res, 350 * (i+1))); 
-    } 
-  } 
-  throw lastErr || new Error('Network fail'); 
-}
-
-async function putCloud(path, data){ return cloudFetch(path, {method:'PUT', body:JSON.stringify(data)}); }
-async function patchCloud(path, data){ return cloudFetch(path, {method:'PATCH', body:JSON.stringify(data)}); }
+function compressImage(file, cb){ let r=new FileReader(); r.onload=function(e){ let img=new Image(); img.onload=function(){ let canvas=document.createElement('canvas'); let w=img.width,h=img.height; let max=500; if(w>max||h>max){let ratio=Math.min(max/w,max/h); w=Math.round(w*ratio); h=Math.round(h*ratio);} canvas.width=w; canvas.height=h; let ctx=canvas.getContext('2d'); ctx.drawImage(img,0,0,w,h); try{ cb(canvas.toDataURL('image/jpeg',0.5)); }catch(err){ cb(e.target.result); } }; img.onerror=function(){ cb(e.target.result); }; img.src=e.target.result; }; r.readAsDataURL(file); }
+function lightUser(u){ if(!u) return u; let c={}; Object.keys(u).forEach(k=>{ if(k==='deposits'||k==='wd'||k==='savings'||k==='dataOrders'){ c[k]=toArr(u[k]).map(x=>{ let y={}; Object.keys(x||{}).forEach(kk=>{ if(kk!=='proofImg') y[kk]=x[kk]; }); return y; }); } else c[k]=u[k]; }); return c; }
+function lightDB(d){ let c=JSON.parse(JSON.stringify(d||{})); Object.keys(c.users||{}).forEach(uid=>{ c.users[uid]=lightUser(c.users[uid]); }); ['completions','deposits'].forEach(k=>{ c[k]=toArr(c[k]).map(x=>{ let y={}; Object.keys(x||{}).forEach(kk=>{ if(kk!=='proofImg') y[kk]=x[kk]; }); y.hasProof=!!x.proofImg; return y; }); }); return c; }
+function saveLocal(){ try{ let light=lightDB(DB); light._v=Date.now(); localStorage.setItem('falconTaskDB',JSON.stringify(light)); }catch(e){ try{ localStorage.removeItem('falconTaskDB'); localStorage.setItem('falconTaskDB',JSON.stringify({users:DB.users,_v:Date.now()})); }catch(err){} } }
+function loadLocal(){ try{ let d=JSON.parse(localStorage.getItem('falconTaskDB')||'null'); if(d&&d.users) DB=d; }catch(e){} if(!DB.users)DB.users={}; ['referrals','tasks','completions','deposits','wd','savings','bundles','dataOrders'].forEach(k=>{if(!Array.isArray(DB[k]))DB[k]=[];}); if(!DB.savingsByUser)DB.savingsByUser={}; if(!DB.bundles.length) DB.bundles=[{id:'B1',net:'MTN',size:'1GB',price:4.5,active:true},{id:'B2',net:'MTN',size:'2GB',price:8.5,active:true},{id:'B3',net:'Telecel',size:'1GB',price:4.5,active:true},{id:'B4',net:'AirtelTigo',size:'1GB',price:4.5,active:true}]; if(!Array.isArray(DB.plans)||!DB.plans.length)DB.plans=[{name:'Plan 1',price:80,daily:1.5,days:80},{name:'Plan 2',price:150,daily:2.75,days:80}]; try{ outbox=JSON.parse(localStorage.getItem('falconOutbox')||'[]'); }catch(e){ outbox=[]; } }
+function saveOutbox(){ try{ localStorage.setItem('falconOutbox',JSON.stringify(outbox)); }catch(e){} }
+async function cloudFetch(path, opts){ let lastErr=null; for(let i=0;i<3;i++){ try{ let c=new AbortController(); let to=setTimeout(()=>c.abort(),8000); let r=await fetch(DB_URL+DB_PATH+path+'.json', {signal:c.signal, ...(opts||{}), headers:{'Content-Type':'application/json', ...((opts&&opts.headers)||{})}}); clearTimeout(to); if(!r.ok) throw new Error('HTTP '+r.status); if(opts&&opts.method && opts.method!=='GET'){ return true; } let j=await r.json(); return j; }catch(e){ lastErr=e; await new Promise(res=>setTimeout(res,400*(i+1))); } } throw lastErr||new Error('Network fail'); }
+async function putCloud(path, data){ return cloudFetch(path,{method:'PUT',body:JSON.stringify(data)}); }
+async function patchCloud(path, data){ return cloudFetch(path,{method:'PATCH',body:JSON.stringify(data)}); }
 async function getCloud(path){ return cloudFetch(path); }
-
-async function patchUser(uid){ 
-  if(!DB.users[uid]) return false; 
-  saveLocal(); 
-  try{ 
-    await putCloud('/users/'+safeKey(uid), lightUser(DB.users[uid])); 
-    return true; 
-  }catch(e){ 
-    queueOutbox({type:'user', uid}); 
-    return false; 
-  } 
-}
-
-async function patchListItem(listName, item){ 
-  if(!item || !item.id) return false; 
-  saveLocal(); 
-  try{ 
-    await putCloud('/'+listName+'/'+safeKey(item.id), item); 
-    return true; 
-  }catch(e){ 
-    queueOutbox({type:'item', list:listName, item}); 
-    return false; 
-  } 
-}
-
-function queueOutbox(job){ 
-  // prevent duplicate jobs
-  if(job.type === 'user'){
-    outbox = outbox.filter(j => !(j.type==='user' && j.uid === job.uid));
-  }
-  outbox.push(job); 
-  saveOutbox(); 
-}
-
-// ========== OPTIMIZED OUTBOX FLUSH ==========
-async function flushOutbox(){ 
-  if(!outbox.length || syncInProgress) return; 
-  let jobs = [...outbox]; 
-  outbox = []; 
-  saveOutbox(); 
-  
-  for(let j of jobs){ 
-    try{ 
-      if(j.type==='user' && DB.users[j.uid]) {
-        await putCloud('/users/'+safeKey(j.uid), lightUser(DB.users[j.uid])); 
-      }
-      if(j.type==='item') {
-        await putCloud('/'+j.list+'/'+safeKey(j.item.id), j.item); 
-      }
-    }catch(e){ 
-      outbox.push(j); // put back on failure
-    } 
-  } 
-  saveOutbox(); 
-}
-
-setInterval(flushOutbox, 6000);
-document.addEventListener('visibilitychange', ()=>{ 
-  isPageVisible = !document.hidden;
-  if(isPageVisible){ 
-    flushOutbox(); 
-    adaptiveInterval = 8000;
-    syncNow(true); 
-  } else {
-    adaptiveInterval = 20000; // slower when background
-  }
-});
-window.addEventListener('online', ()=>{ flushOutbox(); syncNow(true); });
-window.addEventListener('focus', ()=>{ flushOutbox(); });
-
-function toArr(v){ 
-  if(Array.isArray(v)) return v.filter(Boolean); 
-  if(v && typeof v==='object') return Object.values(v).filter(Boolean); 
-  return []; 
-}
-
-function allDeposits(){ 
-  let map = {}; 
-  toArr(DB.deposits).forEach(d=>{ if(d&&d.id) map[d.id]=d; }); 
-  Object.keys(DB.users||{}).forEach(uid=>{ toArr(DB.users[uid].deposits).forEach(d=>{ if(d&&d.id) map[d.id]=d; }); }); 
-  return Object.values(map).sort((a,b)=> (b.id||0)-(a.id||0)); 
-}
-function allSavings(){ 
-  let map = {}; 
-  toArr(DB.savings).forEach(s=>{ if(s&&s.id) map[s.id]=s; }); 
-  Object.keys(DB.users||{}).forEach(uid=>{ toArr(DB.users[uid].savings).forEach(s=>{ if(s&&s.id) map[s.id]=s; }); }); 
-  Object.keys(DB.savingsByUser||{}).forEach(uk=>{ toArr(DB.savingsByUser[uk]).forEach(s=>{ if(s&&s.id) map[s.id]=s; }); }); 
-  return Object.values(map).sort((a,b)=> (b.id||0)-(a.id||0)); 
-}
-function allWithdrawals(){ 
-  let map = {}; 
-  toArr(DB.wd).forEach(w=>{ if(w&&w.id) map[w.id]=w; }); 
-  Object.keys(DB.users||{}).forEach(uid=>{ toArr(DB.users[uid].wd).forEach(w=>{ if(w&&w.id) map[w.id]=w; }); }); 
-  return Object.values(map).sort((a,b)=> (b.id||0)-(a.id||0)); 
-}
-function allCompletions(){ 
-  let map = {}; 
-  toArr(DB.completions).forEach(c=>{ if(c&&c.id) map[c.id]=c; }); 
-  return Object.values(map); 
-}
+async function patchUser(uid){ if(!DB.users[uid]) return false; saveLocal(); try{ await putCloud('/users/'+safeKey(uid), lightUser(DB.users[uid])); return true; }catch(e){ queueOutbox({type:'user',uid}); return false; } }
+async function patchListItem(listName, item){ if(!item||!item.id) return false; saveLocal(); try{ await putCloud('/'+listName+'/'+safeKey(item.id), item); return true; }catch(e){ queueOutbox({type:'item',list:listName,item}); return false; } }
+function queueOutbox(job){ outbox.push(job); saveOutbox(); }
+async function flushOutbox(){ if(!outbox.length) return; let jobs=[...outbox]; outbox=[]; saveOutbox(); for(let j of jobs){ try{ if(j.type==='user' && DB.users[j.uid]) await putCloud('/users/'+safeKey(j.uid), lightUser(DB.users[j.uid])); if(j.type==='item') await putCloud('/'+j.list+'/'+safeKey(j.item.id), j.item); }catch(e){ outbox.push(j); } } saveOutbox(); }
+setInterval(flushOutbox,5000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) flushOutbox(); }); window.addEventListener('online',flushOutbox); window.addEventListener('focus',flushOutbox);
+function toArr(v){ if(Array.isArray(v)) return v.filter(Boolean); if(v && typeof v==='object') return Object.values(v).filter(Boolean); return []; }
+function allDeposits(){ let map={}; toArr(DB.deposits).forEach(d=>{ if(d&&d.id) map[d.id]=d; }); Object.keys(DB.users||{}).forEach(uid=>{ toArr(DB.users[uid].deposits).forEach(d=>{ if(d&&d.id) map[d.id]=d; }); }); return Object.values(map).sort((a,b)=> (b.id||0)-(a.id||0)); }
+function allSavings(){ let map={}; toArr(DB.savings).forEach(s=>{ if(s&&s.id) map[s.id]=s; }); Object.keys(DB.users||{}).forEach(uid=>{ toArr(DB.users[uid].savings).forEach(s=>{ if(s&&s.id) map[s.id]=s; }); }); Object.keys(DB.savingsByUser||{}).forEach(uk=>{ toArr(DB.savingsByUser[uk]).forEach(s=>{ if(s&&s.id) map[s.id]=s; }); }); return Object.values(map).sort((a,b)=> (b.id||0)-(a.id||0)); }
+function allWithdrawals(){ let map={}; toArr(DB.wd).forEach(w=>{ if(w&&w.id) map[w.id]=w; }); Object.keys(DB.users||{}).forEach(uid=>{ toArr(DB.users[uid].wd).forEach(w=>{ if(w&&w.id) map[w.id]=w; }); }); return Object.values(map).sort((a,b)=> (b.id||0)-(a.id||0)); }
+function allCompletions(){ let map={}; toArr(DB.completions).forEach(c=>{ if(c&&c.id) map[c.id]=c; }); return Object.values(map); }
 function allBundles(){ return toArr(DB.bundles); }
 function allTasks(){ return toArr(DB.tasks); }
-function allDataOrders(){ 
-  let map = {}; 
-  toArr(DB.dataOrders).forEach(o=>{ if(o&&o.id) map[o.id]=o; }); 
-  Object.keys(DB.users||{}).forEach(uid=>{ toArr(DB.users[uid].dataOrders).forEach(o=>{ if(o&&o.id) map[o.id]=o; }); }); 
-  return Object.values(map).sort((a,b)=> (b.id||0)-(a.id||0)); 
-}
-
-function setSync(t){ 
-  ['syncTxt','syncTxt2','syncTxt3'].forEach(id=>{ 
-    let e = document.getElementById(id); 
-    if(e) e.innerText = t; 
-  }); 
-}
-
-// ========== SMART MERGE ==========
-function mergeTasks(arr){ 
-  let changed = false;
-  let seen = {}; 
-  toArr(DB.tasks).forEach(x => seen[x.id] = 1); 
-  
-  toArr(arr).forEach(t => { 
-    if(t && t.id && !seen[t.id]){ 
-      DB.tasks.push(t); 
-      changed = true;
-    } else if(t && t.id){ 
-      let ex = toArr(DB.tasks).find(y => y.id === t.id); 
-      if(ex){ 
-        if(ex.status !== t.status || ex.done !== t.done){
-          ex.status = t.status; 
-          ex.done = t.done; 
-          changed = true;
-        }
-      } 
-    } 
-  }); 
-  return changed;
-}
-
-// ========== OPTIMIZED SYNC ==========
-async function syncNow(force = false){ 
-  if(syncInProgress) return;
-  syncInProgress = true;
-  
-  try{ 
-    const now = Date.now();
-    
-    // Only fetch if forced or enough time passed
-    let needTasks = force || (now - lastSync.tasks > adaptiveInterval);
-    let needBundles = force || (now - lastSync.bundles > 25000);
-    let needPlans = force || (now - lastSync.plans > 40000);
-    
-    let promises = [];
-    if(needTasks) promises.push(getCloud('/tasks').catch(()=>null));
-    else promises.push(Promise.resolve(null));
-    
-    if(needBundles) promises.push(getCloud('/bundles').catch(()=>null));
-    else promises.push(Promise.resolve(null));
-    
-    if(needPlans) promises.push(getCloud('/plans').catch(()=>null));
-    else promises.push(Promise.resolve(null));
-    
-    let [tasks, bundles, plans] = await Promise.all(promises);
-    
-    let anyChange = false;
-    
-    if(tasks){ 
-      anyChange = mergeTasks(tasks) || anyChange; 
-      lastSync.tasks = now;
-    }
-    if(bundles && toArr(bundles).length){ 
-      DB.bundles = toArr(bundles); 
-      anyChange = true;
-      lastSync.bundles = now;
-    }
-    if(plans && toArr(plans).length){ 
-      DB.plans = toArr(plans); 
-      anyChange = true;
-      lastSync.plans = now;
-    }
-    
-    if(anyChange || force){
-      saveLocal(); 
-      setSync('FAST LIVE • ' + allTasks().filter(t=>t.status==='APPROVED').length + ' tasks • ' + new Date().toLocaleTimeString()); 
-      if(currentUser) refreshUI();
-    } else {
-      setSync('FAST LIVE • ' + new Date().toLocaleTimeString());
-    }
-  }catch(e){ 
-    setSync('Offline - Saved locally'); 
-  } finally {
-    syncInProgress = false;
-  }
-}
-
-async function fetchTasksFresh(){ 
-  try{ 
-    let t = await getCloud('/tasks'); 
-    if(t){ 
-      let changed = mergeTasks(t); 
-      if(changed){ 
-        saveLocal(); 
-        renderTasks(); 
-        updateUI(); 
-      }
-    } 
-  }catch(e){} 
-}
-
-// ========== ROBUST LIVE LISTENER ==========
-function startLive(){ 
-  if(liveSource){ try{ liveSource.close(); }catch(e){} }
-  
-  try{ 
-    liveSource = new EventSource(DB_URL + DB_PATH + '/tasks.json'); 
-    
-    liveSource.onmessage = function(){ 
-      // small debounce
-      clearTimeout(window._liveDebounce);
-      window._liveDebounce = setTimeout(fetchTasksFresh, 400);
-    }; 
-    
-    liveSource.onerror = function(){ 
-      try{ liveSource.close(); }catch(e){} 
-      liveSource = null;
-      setTimeout(startLive, 8000); // reconnect after 8s
-    }; 
-  }catch(e){} 
-}
-
-// Adaptive polling
-setInterval(()=>{ 
-  if(isPageVisible) syncNow(false); 
-}, 8000);
-
-setInterval(()=>{ 
-  if(!isPageVisible) syncNow(false); 
-}, 20000);
-
-document.addEventListener('visibilitychange', function(){ 
-  if(!document.hidden){ 
-    syncNow(true); 
-    flushOutbox(); 
-  } 
-});
-
-function fixUser(id){ 
-  if(!DB.users[id]) DB.users[id] = {name:'',id:id,pass:'',balance:0,refEarned:0,refCount:0,referredBy:'',deposits:[],wd:[],savings:[],dataOrders:[],suspended:false}; 
-  if(!DB.users[id].deposits) DB.users[id].deposits = []; 
-  if(!DB.users[id].wd) DB.users[id].wd = []; 
-  if(!DB.users[id].savings) DB.users[id].savings = []; 
-  if(!DB.users[id].dataOrders) DB.users[id].dataOrders = []; 
-  return DB.users[id];
-}
-
-function getPendingRef(){ 
-  try{ 
-    let u = new URL(location.href); 
-    let r = u.searchParams.get('ref') || localStorage.getItem('falconPendingRef') || ''; 
-    if(r){ try{ r = decodeURIComponent(r); }catch(e){} localStorage.setItem('falconPendingRef', r); } 
-    return r || ''; 
-  }catch(e){ return localStorage.getItem('falconPendingRef')||''; } 
-}
-
-function findReferrer(ref){ 
-  if(!ref) return null; 
-  let want = norm(ref); 
-  return Object.keys(DB.users).find(x => norm(x)===want) || Object.keys(DB.users).find(x => norm(DB.users[x].name||'')===want) || null;
-}
-
-function getLink(){ return location.origin + location.pathname + '?ref=' + encodeURIComponent(currentUser||''); }
-
-function switchAuth(m){ 
-  document.getElementById('tabLogin').className = m==='login' ? 'tabBtn active' : 'tabBtn'; 
-  document.getElementById('tabCreate').className = m==='create' ? 'tabBtn active' : 'tabBtn'; 
-  document.getElementById('loginForm').classList.toggle('hidden', m!=='login'); 
-  document.getElementById('createForm').classList.toggle('hidden', m!=='create'); 
-  let ref = getPendingRef(); 
-  let rs = document.getElementById('refShow'); 
-  if(rs && ref) rs.innerText = '🎁 Invited by: ' + ref; 
-  let ri = document.getElementById('refCodeInput'); 
-  if(ri && ref && !ri.value) ri.value = ref;
-}
-
-function msg(t,c){ let e = document.getElementById('authMsg'); e.innerText = t; e.style.color = c||'#111'; }
-function backToAuth(){ document.getElementById('adminAuth').classList.add('hidden'); document.getElementById('auth').classList.remove('hidden'); document.getElementById('bottomNav').style.display = 'none'; }
-
-async function doCreate(){ 
-  let name = document.getElementById('newName').value.trim(); 
-  let id = document.getElementById('newId').value.trim().toLowerCase(); 
-  let p = document.getElementById('newPass').value; 
-  let p2 = document.getElementById('newPass2').value; 
-  let ref = (document.getElementById('refCodeInput').value||'').trim() || getPendingRef(); 
-  
-  if(name.length < 2) return msg('Enter full name','#ef4444'); 
-  if(!id || (!id.includes('@') && id.length < 9)) return msg('Enter valid Gmail or Phone','#ef4444'); 
-  if(p.length < 6) return msg('Password min 6','#ef4444'); 
-  if(p !== p2) return msg('Passwords no match','#ef4444'); 
-  
-  let btn = document.getElementById('createBtn'); 
-  btn.innerText = '⏳ Saving...'; 
-  btn.disabled = true; 
-  
-  try{ 
-    let serverUser = null; 
-    try{ serverUser = await getCloud('/users/'+safeKey(id)); }catch(e){} 
-    
-    if(serverUser && serverUser.pass){ 
-      currentUser = id; 
-      DB.users[id] = serverUser; 
-      localStorage.setItem('falconTaskSession', JSON.stringify({id, pass:serverUser.pass})); 
-      showMain(); 
-      return; 
-    } 
-    if(DB.users[id]){ msg('Account already dey! Tap LOGIN.','#ef4444'); return; } 
-    
-    let referrer = ''; 
-    if(ref){ 
-      let rn = findReferrer(ref); 
-      if(rn && norm(rn) !== norm(id)){ 
-        referrer = rn; 
-        let ru = fixUser(rn); 
-        ru.balance = Math.round((ru.balance + 0.5)*100)/100; 
-        ru.refEarned = (ru.refEarned||0) + 0.5; 
-        ru.refCount = (ru.refCount||0) + 1; 
-        let rr = {id:'R'+Date.now(), referrer:rn, invited:id, reward:0.5, time:new Date().toLocaleString()}; 
-        DB.referrals.unshift(rr); 
-        await patchListItem('referrals', rr); 
-        await patchUser(rn); 
-      } 
-    } 
-    
-    let newUser = {name, id, pass:p, balance:0, refEarned:0, refCount:0, referredBy:referrer, deposits:[], wd:[], savings:[], dataOrders:[], suspended:false, createdAt:Date.now()}; 
-    DB.users[id] = newUser; 
-    saveLocal(); 
-    
-    let ok = false; 
-    for(let i=0; i<3; i++){ 
-      try{ 
-        await putCloud('/users/'+safeKey(id), lightUser(newUser)); 
-        let verify = await getCloud('/users/'+safeKey(id)); 
-        if(verify && verify.id === id){ ok = true; break; } 
-      }catch(e){ await new Promise(r => setTimeout(r, 500)); } 
-    } 
-    if(!ok) queueOutbox({type:'user', uid:id}); 
-    
-    currentUser = id; 
-    localStorage.setItem('falconTaskSession', JSON.stringify({id, pass:p})); 
-    localStorage.removeItem('falconPendingRef'); 
-    showMain(); 
-    alert(ok ? '✅ Welcome! Saved to Server' : '✅ Welcome! Saved locally, syncing...'); 
-  }catch(e){ 
-    msg('Network error - try again.','#ef4444'); 
-  } finally{ 
-    btn.innerText = '✨ Create Account →'; 
-    btn.disabled = false; 
-  } 
-}
-
-async function doLogin(id, pass, auto){ 
-  if(!auto){ 
-    id = document.getElementById('loginId').value.trim().toLowerCase(); 
-    pass = document.getElementById('loginPass').value; 
-  } 
-  if(!id || !pass){ if(!auto) msg('Enter ID + Password','#ef4444'); return; } 
-  
-  let btn = document.getElementById('loginBtn'); 
-  if(btn && !auto){ btn.innerText = '⏳ Logging in...'; btn.disabled = true; } 
-  
-  try{ 
-    let u = DB.users[id]; 
-    if(!u || u.pass !== pass){ 
-      try{ 
-        let serverUser = await getCloud('/users/'+safeKey(id)); 
-        if(serverUser && serverUser.id){ 
-          DB.users[id] = serverUser; 
-          saveLocal(); 
-          u = serverUser; 
-        } 
-      }catch(e){} 
-    } 
-    if(!u){ if(!auto) msg('No account found. Tap Recover.','#ef4444'); return; } 
-    if(u.suspended){ if(!auto) alert('🚫 SUSPENDED!'); return; } 
-    if(u.pass !== pass){ if(!auto) msg('Wrong password!','#ef4444'); return; } 
-    
-    currentUser = id; 
-    localStorage.setItem('falconTaskSession', JSON.stringify({id, pass})); 
-    showMain(); 
-    fetchTasksFresh(); 
-  }finally{ 
-    if(btn && !auto){ btn.innerText = 'Login →'; btn.disabled = false; } 
-  } 
-}
-
-async function tryAutoLogin(){ 
-  let id = (document.getElementById('loginId').value||'').trim().toLowerCase(); 
-  let pass = document.getElementById('loginPass').value; 
-  if(!id) return alert('Enter Gmail / Phone first'); 
-  msg('🔄 Recovering...','#111'); 
-  try{ 
-    let serverUser = await getCloud('/users/'+safeKey(id)); 
-    if(!serverUser || !serverUser.id){ msg('No account for this ID.','#ef4444'); return; } 
-    DB.users[id] = serverUser; 
-    saveLocal(); 
-    if(pass && serverUser.pass !== pass){ msg('Account FOUND! Wrong password.','#ef4444'); return; } 
-    if(!pass){ msg('Account FOUND! Name: '+serverUser.name+' - Enter password.','#00a651'); return; } 
-    currentUser = id; 
-    localStorage.setItem('falconTaskSession', JSON.stringify({id, pass:serverUser.pass})); 
-    showMain(); 
-  }catch(e){ msg('Network error.','#ef4444'); } 
-}
-
+function allDataOrders(){ let map={}; toArr(DB.dataOrders).forEach(o=>{ if(o&&o.id) map[o.id]=o; }); Object.keys(DB.users||{}).forEach(uid=>{ toArr(DB.users[uid].dataOrders).forEach(o=>{ if(o&&o.id) map[o.id]=o; }); }); return Object.values(map).sort((a,b)=> (b.id||0)-(a.id||0)); }
+function setSync(t){ ['syncTxt','syncTxt2','syncTxt3'].forEach(id=>{ let e=document.getElementById(id); if(e) e.innerText=t; }); }
+function mergeTasks(arr){ let seen={}; toArr(DB.tasks).forEach(x=>seen[x.id]=1); toArr(arr).forEach(t=>{ if(t&&t.id&&!seen[t.id]){ DB.tasks.push(t); } else if(t&&t.id){ let ex=toArr(DB.tasks).find(y=>y.id===t.id); if(ex){ ex.status=t.status; ex.done=t.done; } } }); }
+async function syncNow(force){ try{ let [tasks,bundles,plans] = await Promise.all([ getCloud('/tasks').catch(()=>null), getCloud('/bundles').catch(()=>null), getCloud('/plans').catch(()=>null) ]); if(tasks) mergeTasks(tasks); if(bundles && toArr(bundles).length) DB.bundles=toArr(bundles); if(plans && toArr(plans).length) DB.plans=toArr(plans); saveLocal(); setSync('FAST LIVE - '+allTasks().filter(t=>t.status==='APPROVED').length+' tasks • '+new Date().toLocaleTimeString()); refreshUI(); }catch(e){ setSync('Offline - Saved locally'); } }
+async function fetchTasksFresh(){ try{ let t=await getCloud('/tasks'); if(t) mergeTasks(t); saveLocal(); renderTasks(); updateUI(); }catch(e){} }
+function startLive(){ try{ let es=new EventSource(DB_URL+DB_PATH+'/tasks.json'); es.onmessage=function(){ fetchTasksFresh(); }; es.onerror=function(){ try{es.close();}catch(e){} setTimeout(startLive,5000); }; }catch(e){} }
+setInterval(()=>{ syncNow(false); },18000); document.addEventListener('visibilitychange', function(){ if(!document.hidden){ syncNow(true); flushOutbox(); } });
+function fixUser(id){if(!DB.users[id])DB.users[id]={name:'',id:id,pass:'',balance:0,refEarned:0,refCount:0,referredBy:'',deposits:[],wd:[],savings:[],dataOrders:[],suspended:false}; if(!DB.users[id].deposits)DB.users[id].deposits=[]; if(!DB.users[id].wd)DB.users[id].wd=[]; if(!DB.users[id].savings)DB.users[id].savings=[]; if(!DB.users[id].dataOrders)DB.users[id].dataOrders=[]; return DB.users[id];}
+function getPendingRef(){try{let u=new URL(location.href); let r=u.searchParams.get('ref')||localStorage.getItem('falconPendingRef')||''; if(r){try{r=decodeURIComponent(r)}catch(e){} localStorage.setItem('falconPendingRef',r);} return r||'';}catch(e){return localStorage.getItem('falconPendingRef')||'';}}
+function findReferrer(ref){if(!ref) return null; let want=norm(ref); return Object.keys(DB.users).find(x=>norm(x)===want) || Object.keys(DB.users).find(x=>norm(DB.users[x].name||'')===want) || null;}
+function getLink(){return location.origin+location.pathname+'?ref='+encodeURIComponent(currentUser||'');}
+function switchAuth(m){document.getElementById('tabLogin').className=m==='login'?'tabBtn active':'tabBtn'; document.getElementById('tabCreate').className=m==='create'?'tabBtn active':'tabBtn'; document.getElementById('loginForm').classList.toggle('hidden',m!=='login'); document.getElementById('createForm').classList.toggle('hidden',m!=='create'); let ref=getPendingRef(); let rs=document.getElementById('refShow'); if(rs&&ref) rs.innerText='🎁 Invited by: '+ref; let ri=document.getElementById('refCodeInput'); if(ri&&ref&&!ri.value) ri.value=ref;}
+function msg(t,c){let e=document.getElementById('authMsg'); e.innerText=t; e.style.color=c||'#111';}
+function backToAuth(){document.getElementById('adminAuth').classList.add('hidden'); document.getElementById('auth').classList.remove('hidden'); document.getElementById('bottomNav').style.display='flex';}
+async function doCreate(){ let name=document.getElementById('newName').value.trim(); let id=document.getElementById('newId').value.trim().toLowerCase(); let p=document.getElementById('newPass').value; let p2=document.getElementById('newPass2').value; let ref=(document.getElementById('refCodeInput').value||'').trim()||getPendingRef(); if(name.length<2)return msg('Enter full name','#ef4444'); if(!id||(!id.includes('@')&&id.length<9))return msg('Enter valid Gmail or Phone','#ef4444'); if(p.length<6)return msg('Password min 6','#ef4444'); if(p!==p2)return msg('Passwords no match','#ef4444'); let btn=document.getElementById('createBtn'); btn.innerText='⏳ Saving...'; btn.disabled=true; try{ let serverUser=null; try{ serverUser=await getCloud('/users/'+safeKey(id)); }catch(e){} if(serverUser && serverUser.pass){ currentUser=id; DB.users[id]=serverUser; localStorage.setItem('falconTaskSession',JSON.stringify({id,pass:serverUser.pass})); showMain(); return; } if(DB.users[id]){ msg('Account already dey! Tap LOGIN.','#ef4444'); return; } let referrer=''; if(ref){ let rn=findReferrer(ref); if(rn&&norm(rn)!==norm(id)){ referrer=rn; let ru=fixUser(rn); ru.balance=Math.round((ru.balance+0.5)*100)/100; ru.refEarned=(ru.refEarned||0)+0.5; ru.refCount=(ru.refCount||0)+1; let rr={id:'R'+Date.now(),referrer:rn,invited:id,reward:0.5,time:new Date().toLocaleString()}; DB.referrals.unshift(rr); await patchListItem('referrals',rr); await patchUser(rn); } } let newUser={name,id,pass:p,balance:0,refEarned:0,refCount:0,referredBy:referrer,deposits:[],wd:[],savings:[],dataOrders:[],suspended:false,createdAt:Date.now()}; DB.users[id]=newUser; saveLocal(); let ok=false; for(let i=0;i<3;i++){ try{ await putCloud('/users/'+safeKey(id), lightUser(newUser)); let verify=await getCloud('/users/'+safeKey(id)); if(verify && verify.id===id){ ok=true; break; } }catch(e){ await new Promise(r=>setTimeout(r,600)); } } if(!ok) queueOutbox({type:'user',uid:id}); currentUser=id; localStorage.setItem('falconTaskSession',JSON.stringify({id,pass:p})); localStorage.removeItem('falconPendingRef'); showMain(); alert(ok?'✅ Welcome! Saved to Server':'✅ Welcome! Saved locally, syncing...'); }catch(e){ msg('Network error - try again.','#ef4444'); } finally{ btn.innerText='✨ Create Account →'; btn.disabled=false; } }
+async function doLogin(id,pass,auto){ if(!auto){ id=document.getElementById('loginId').value.trim().toLowerCase(); pass=document.getElementById('loginPass').value; } if(!id||!pass){ if(!auto) msg('Enter ID + Password','#ef4444'); return; } let btn=document.getElementById('loginBtn'); if(btn && !auto){ btn.innerText='⏳ Logging in...'; btn.disabled=true; } try{ let u=DB.users[id]; if(!u || u.pass!==pass){ try{ let serverUser=await getCloud('/users/'+safeKey(id)); if(serverUser && serverUser.id){ DB.users[id]=serverUser; saveLocal(); u=serverUser; } }catch(e){} } if(!u){ if(!auto) msg('No account found. Tap Recover.','#ef4444'); return; } if(u.suspended){ if(!auto) alert('🚫 SUSPENDED!'); return; } if(u.pass!==pass){ if(!auto) msg('Wrong password!','#ef4444'); return; } currentUser=id; localStorage.setItem('falconTaskSession',JSON.stringify({id,pass})); showMain(); fetchTasksFresh(); }finally{ if(btn && !auto){ btn.innerText='Login →'; btn.disabled=false; } } }
+async function tryAutoLogin(){ let id=(document.getElementById('loginId').value||'').trim().toLowerCase(); let pass=document.getElementById('loginPass').value; if(!id) return alert('Enter Gmail / Phone first'); msg('🔄 Recovering...','#111'); try{ let serverUser=await getCloud('/users/'+safeKey(id)); if(!serverUser||!serverUser.id){ msg('No account for this ID.','#ef4444'); return; } DB.users[id]=serverUser; saveLocal(); if(pass && serverUser.pass!==pass){ msg('Account FOUND! Wrong password.','#ef4444'); return; } if(!pass){ msg('Account FOUND! Name: '+serverUser.name+' - Enter password.','#00a651'); return; } currentUser=id; localStorage.setItem('falconTaskSession',JSON.stringify({id,pass:serverUser.pass})); showMain(); }catch(e){ msg('Network error.','#ef4444'); } }
 function logout(){ localStorage.removeItem('falconTaskSession'); localStorage.removeItem('falconTaskAdmin'); location.reload(); }
-
-function showMain(){ 
-  ['auth','adminAuth','adminMain'].forEach(x => document.getElementById(x).classList.add('hidden')); 
-  document.getElementById('main').classList.remove('hidden'); 
-  document.getElementById('bottomNav').style.display = 'flex'; 
-  document.getElementById('topSignBtn').innerText = '👋 ' + (DB.users[currentUser] && DB.users[currentUser].name ? DB.users[currentUser].name.split(' ')[0] : 'Hi'); 
-  document.getElementById('userName').innerText = DB.users[currentUser].name || currentUser; 
-  document.getElementById('userIdShow').innerText = currentUser; 
-  updateUI(); 
-  fetchTasksFresh(); 
-  flushOutbox();
+function showMain(){['auth','adminAuth','adminMain'].forEach(x=>document.getElementById(x).classList.add('hidden')); document.getElementById('main').classList.remove('hidden'); document.getElementById('bottomNav').style.display='flex'; document.getElementById('topSignBtn').innerText='👋 '+ (DB.users[currentUser]&&DB.users[currentUser].name?DB.users[currentUser].name.split(' ')[0]:'Hi'); document.getElementById('userName').innerText=DB.users[currentUser].name||currentUser; document.getElementById('userIdShow').innerText=currentUser; updateUI(); fetchTasksFresh(); flushOutbox();}
+function openMenu(){document.getElementById('menuPop').classList.add('show');} function closeMenu(){document.getElementById('menuPop').classList.remove('show');}
+function goMenu(p){closeMenu(); showPage(p);}
+function showPage(p){closeMenu(); ['home','tasks','referral','wallet','savings','data'].forEach(x=>{let e=document.getElementById('page-'+x); if(e)e.classList.add('hidden');}); let el=document.getElementById('page-'+p); if(el)el.classList.remove('hidden'); if(p==='referral')updateRefUI(); if(p==='tasks'){renderTasks(); fetchTasksFresh();} if(p==='savings')renderPlans(); if(p==='wallet'){updateUI(); setWalletTab(selectedWalletTab);} if(p==='data')renderBundles(); window.scrollTo(0,0); document.querySelectorAll('.navItem').forEach(e=>e.classList.remove('active')); let navMap={home:'nav-home',tasks:'nav-tasks',wallet:'nav-wallet',savings:'nav-savings',data:'nav-data'}; let ne=document.getElementById(navMap[p]||'nav-home'); if(ne) ne.classList.add('active');}
+function updateUI(){let u=fixUser(currentUser); if(!u)return; document.getElementById('bal').innerText=(u.balance||0).toFixed(2); let wb=document.getElementById('walletBal'); if(wb) wb.innerText=(u.balance||0).toFixed(2); document.getElementById('refEarnTop').innerText=(u.refEarned||0).toFixed(2); document.getElementById('refCountTop').innerText=u.refCount||0; document.getElementById('tasksDoneTop').innerText=allCompletions().filter(c=>norm(c.user)===norm(currentUser)&&c.status==='APPROVED').length; let apCount=allTasks().filter(t=>t.status==='APPROVED').length; document.getElementById('tasksAvailTop').innerText=apCount; let hc=document.getElementById('homeTasksCount'); if(hc) hc.innerText=apCount+' Available'; document.getElementById('dataOrdersTop').innerText=allDataOrders().filter(o=>norm(o.user)===norm(currentUser)).length; document.getElementById('myWd').innerHTML=(u.wd||[]).length?u.wd.map(w=>'<div class="whiteRow"><span>GH₵'+w.amt+' - <b>'+w.status+'</b></span></div>').join(''):'No withdrawals'; renderHomePlans(); updateRefUI();}
+function renderHomePlans(){document.getElementById('homePlans').innerHTML=DB.plans.map((p,i)=>'<div class="whiteRow"><div><b>'+esc(p.name)+'</b> - GH₵'+p.price+'<br><small>GH₵'+p.daily+'/day × '+p.days+' = GH₵'+(p.daily*p.days).toFixed(2)+' (NOT guaranteed)</small></div><button class="btn2" onclick="showPage(\'savings\')">View</button></div>').join('');}
+// CATEGORY - Tasks
+function getTaskCat(t){ if(t.cat) return t.cat; let s=(t.title+' '+(t.desc||'')).toLowerCase(); if(s.includes('follow')) return 'Follow'; if(s.includes('like')) return 'Like'; if(s.includes('watch')||s.includes('view')) return 'Watch'; if(s.includes('share')) return 'Share'; return 'Other'; }
+function setTaskCat(cat){ selectedTaskCat=cat; document.querySelectorAll('[data-taskcat]').forEach(b=>{ b.classList.toggle('active', b.getAttribute('data-taskcat')===cat); }); let lbl=document.getElementById('taskCatLabel'); if(lbl) lbl.innerText=cat; renderTasks(); }
+function setWalletTab(tab){ selectedWalletTab=tab; document.getElementById('wTab-deposit').classList.toggle('active', tab==='deposit'); document.getElementById('wTab-withdraw').classList.toggle('active', tab==='withdraw'); document.getElementById('wallet-deposit').classList.toggle('hidden', tab!=='deposit'); document.getElementById('wallet-withdraw').classList.toggle('hidden', tab!=='withdraw'); }
+// DATA - CATEGORY + POP-UP
+function setDataNet(net){ selectedDataNet=net; document.querySelectorAll('[data-datacat]').forEach(b=>{ b.classList.toggle('active', b.getAttribute('data-datacat')===net); }); renderBundles(); }
+function selectBundle(id){ selectedBundleId=id; openDataModal(id); }
+function openDataModal(id){
+  let b=allBundles().find(x=>x.id===id); if(!b) return; selectedBundleId=id;
+  document.getElementById('dataModalContent').innerHTML='<div style="background:#E9FDC3;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center"><div><span class="netBadge net-'+esc(b.net)+'">'+esc(b.net)+'</span><br><b style="font-size:22px">'+esc(b.size)+'</b><br><small>Non-Expiry • Fast Delivery • Balance: GH₵'+(fixUser(currentUser).balance||0).toFixed(2)+'</small></div><div style="text-align:right"><b style="font-size:20px">GH₵'+b.price.toFixed(2)+'</b></div></div>';
+  document.getElementById('dataModalTotal').innerHTML='Total to Pay: <b>GH₵'+b.price.toFixed(2)+'</b> • Balance after: GH₵'+Math.max(0,(fixUser(currentUser).balance||0)-b.price).toFixed(2);
+  document.getElementById('dataPhonePopup').value=''; document.getElementById('dataModal').classList.add('show');
+  setTimeout(()=>{ document.getElementById('dataPhonePopup').focus(); },200);
 }
-
-function openMenu(){ document.getElementById('menuPop').classList.add('show'); } 
-function closeMenu(){ document.getElementById('menuPop').classList.remove('show'); }
-function goMenu(p){ closeMenu(); showPage(p); }
-
-function showPage(p){ 
-  closeMenu(); 
-  ['home','tasks','referral','wallet','savings','data'].forEach(x=>{ let e=document.getElementById('page-'+x); if(e) e.classList.add('hidden'); }); 
-  let el = document.getElementById('page-'+p); 
-  if(el) el.classList.remove('hidden'); 
-  
-  if(p==='referral') updateRefUI(); 
-  if(p==='tasks'){ renderTasks(); fetchTasksFresh(); } 
-  if(p==='savings') renderPlans(); 
-  if(p==='wallet'){ updateUI(); setWalletTab(selectedWalletTab); } 
-  if(p==='data') renderBundles(); 
-  
-  window.scrollTo(0,0); 
-  
-  document.querySelectorAll('.navItem').forEach(e => e.classList.remove('active')); 
-  let navMap = {home:'nav-home', tasks:'nav-tasks', wallet:'nav-wallet', data:'nav-data'}; 
-  let ne = document.getElementById(navMap[p] || 'nav-home'); 
-  if(ne) ne.classList.add('active');
-}
-
-function updateUI(){ 
-  let u = fixUser(currentUser); 
-  if(!u) return; 
-  document.getElementById('bal').innerText = (u.balance||0).toFixed(2); 
-  let wb = document.getElementById('walletBal'); 
-  if(wb) wb.innerText = (u.balance||0).toFixed(2); 
-  document.getElementById('refEarnTop').innerText = (u.refEarned||0).toFixed(2); 
-  document.getElementById('refCountTop').innerText = u.refCount||0; 
-  document.getElementById('tasksDoneTop').innerText = allCompletions().filter(c => norm(c.user)===norm(currentUser) && c.status==='APPROVED').length; 
-  let apCount = allTasks().filter(t => t.status==='APPROVED').length; 
-  document.getElementById('tasksAvailTop').innerText = apCount; 
-  let hc = document.getElementById('homeTasksCount'); 
-  if(hc) hc.innerText = apCount + ' Available'; 
-  document.getElementById('dataOrdersTop').innerText = allDataOrders().filter(o => norm(o.user)===norm(currentUser)).length; 
-  document.getElementById('myWd').innerHTML = (u.wd||[]).length ? u.wd.map(w => '<div class="whiteRow"><span>GH₵'+w.amt+' - <b>'+w.status+'</b></span></div>').join('') : 'No withdrawals'; 
-  renderHomePlans(); 
-  updateRefUI();
-}
-
-function renderHomePlans(){ 
-  document.getElementById('homePlans').innerHTML = DB.plans.map((p,i) => 
-    '<div class="whiteRow"><div><b>'+esc(p.name)+'</b> - GH₵'+p.price+'<br><small>GH₵'+p.daily+'/day × '+p.days+' = GH₵'+(p.daily*p.days).toFixed(2)+' (NOT guaranteed)</small></div><button class="btn2" onclick="showPage(\'savings\')">View</button></div>'
-  ).join(''); 
-}
-
-function getTaskCat(t){ 
-  if(t.cat) return t.cat; 
-  let s = (t.title + ' ' + (t.desc||'')).toLowerCase(); 
-  if(s.includes('follow')) return 'Follow'; 
-  if(s.includes('like')) return 'Like'; 
-  if(s.includes('watch') || s.includes('view')) return 'Watch'; 
-  if(s.includes('share')) return 'Share'; 
-  return 'Other'; 
-}
-
-function setTaskCat(cat){ 
-  selectedTaskCat = cat; 
-  document.querySelectorAll('[data-taskcat]').forEach(b => b.classList.toggle('active', b.getAttribute('data-taskcat')===cat)); 
-  let lbl = document.getElementById('taskCatLabel'); 
-  if(lbl) lbl.innerText = cat; 
-  renderTasks(); 
-}
-
-function setWalletTab(tab){ 
-  selectedWalletTab = tab; 
-  document.getElementById('wTab-deposit').classList.toggle('active', tab==='deposit'); 
-  document.getElementById('wTab-withdraw').classList.toggle('active', tab==='withdraw'); 
-  document.getElementById('wallet-deposit').classList.toggle('hidden', tab!=='deposit'); 
-  document.getElementById('wallet-withdraw').classList.toggle('hidden', tab!=='withdraw'); 
-}
-
-function setDataNet(net){ 
-  selectedDataNet = net; 
-  document.querySelectorAll('[data-datacat]').forEach(b => b.classList.toggle('active', b.getAttribute('data-datacat')===net)); 
-  renderBundles(); 
-}
-
-function selectBundle(id){ selectedBundleId = id; openDataModal(id); }
-
-function openDataModal(id){ 
-  let b = allBundles().find(x => x.id===id); 
-  if(!b) return; 
-  selectedBundleId = id; 
-  document.getElementById('dataModalContent').innerHTML = 
-    '<div style="background:#E9FDC3;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center"><div><span class="netBadge net-'+esc(b.net)+'">'+esc(b.net)+'</span><br><b style="font-size:22px">'+esc(b.size)+'</b><br><small>Non-Expiry • Fast Delivery • Balance: GH₵'+(fixUser(currentUser).balance||0).toFixed(2)+'</small></div><div style="text-align:right"><b style="font-size:20px">GH₵'+b.price.toFixed(2)+'</b></div></div>'; 
-  document.getElementById('dataModalTotal').innerHTML = 'Total to Pay: <b>GH₵'+b.price.toFixed(2)+'</b> • Balance after: GH₵'+Math.max(0,(fixUser(currentUser).balance||0)-b.price).toFixed(2); 
-  document.getElementById('dataPhonePopup').value = ''; 
-  document.getElementById('dataModal').classList.add('show'); 
-  setTimeout(()=>{ document.getElementById('dataPhonePopup').focus(); }, 200); 
-}
-
 function closeDataModal(){ document.getElementById('dataModal').classList.remove('show'); }
-
-async function confirmBuyData(){ 
-  let b = allBundles().find(x => x.id===selectedBundleId); 
-  if(!b) return alert('Select bundle again'); 
-  let phone = document.getElementById('dataPhonePopup').value.trim(); 
-  if(!phone || phone.length < 10) return alert('❌ Enter correct phone number to receive data e.g. 0501234567'); 
-  let u = fixUser(currentUser); 
-  if(u.balance < b.price){ closeDataModal(); return alert('Balance low! Need GH₵'+b.price.toFixed(2)+' - Deposit first.'); } 
-  if(!confirm('Buy '+b.net+' '+b.size+' for GH₵'+b.price.toFixed(2)+'?\nSend to: '+phone)) return; 
-  
-  let btn = document.getElementById('dataBuyBtn'); 
-  btn.innerText = '⏳ Buying...'; 
-  btn.disabled = true; 
-  
-  u.balance = Math.round((u.balance - b.price)*100)/100; 
-  let o = {id:'D'+Date.now(), user:currentUser, net:b.net, size:b.size, price:b.price, phone, status:'PENDING', time:new Date().toLocaleString()}; 
-  DB.dataOrders.unshift(o); 
-  u.dataOrders.unshift(o); 
-  saveLocal(); 
-  
-  let ok = await patchUser(currentUser); 
-  let ok2 = await patchListItem('dataOrders', o); 
-  
-  btn.innerText = '📶 Confirm & Buy'; 
-  btn.disabled = false; 
-  closeDataModal(); 
-  updateUI(); 
-  renderBundles(); 
-  alert('✅ Data Order Sent! '+b.net+' '+b.size+' to '+phone+' - Admin go send am. '+(ok&&ok2?'Saved to Server ✅':'Saved locally, syncing...')); 
+async function confirmBuyData(){
+  let b=allBundles().find(x=>x.id===selectedBundleId); if(!b) return alert('Select bundle again');
+  let phone=document.getElementById('dataPhonePopup').value.trim(); if(!phone || phone.length<10) return alert('❌ Enter correct phone number to receive data e.g. 0501234567');
+  let u=fixUser(currentUser); if(u.balance < b.price) { closeDataModal(); return alert('Balance low! Need GH₵'+b.price.toFixed(2)+' - Deposit first.'); }
+  if(!confirm('Buy '+b.net+' '+b.size+' for GH₵'+b.price.toFixed(2)+'?\nSend to: '+phone)) return;
+  let btn=document.getElementById('dataBuyBtn'); btn.innerText='⏳ Buying...'; btn.disabled=true;
+  u.balance=Math.round((u.balance-b.price)*100)/100; let o={id:'D'+Date.now(),user:currentUser,net:b.net,size:b.size,price:b.price,phone,status:'PENDING',time:new Date().toLocaleString()};
+  DB.dataOrders.unshift(o); u.dataOrders.unshift(o); saveLocal(); let ok=await patchUser(currentUser); let ok2=await patchListItem('dataOrders',o);
+  btn.innerText='📶 Confirm & Buy'; btn.disabled=false; closeDataModal(); updateUI(); renderBundles();
+  alert('✅ Data Order Sent! '+b.net+' '+b.size+' to '+phone+' - Admin go send am. '+(ok&&ok2?'Saved to Server ✅':'Saved locally, syncing...'));
 }
-
-function renderBundles(){ 
-  let list = allBundles().filter(b => b.active && (selectedDataNet==='All' || b.net===selectedDataNet)); 
-  let box = document.getElementById('bundlesList'); 
-  if(!box) return; 
-  box.innerHTML = list.length ? 
-    '<div class="bundleGrid">'+list.map(b => 
-      '<div class="bundleCard '+(selectedBundleId===b.id?'selected':'')+'" onclick="selectBundle(\''+b.id+'\')"><span class="netBadge net-'+esc(b.net)+'">'+esc(b.net)+'</span><br><b style="font-size:22px">'+esc(b.size)+'</b><br><small>Non-Expiry</small><br><b style="font-size:18px">GH₵'+b.price.toFixed(2)+'</b><br><button class="btn btn-green" style="padding:8px;margin:6px 0 0">Buy →</button></div>'
-    ).join('')+'</div>' : 
-    '<p class="small">No bundle for this network yet. Admin go add am.</p>'; 
-  
-  let mine = allDataOrders().filter(o => norm(o.user)===norm(currentUser)); 
-  let m = document.getElementById('myDataOrders'); 
-  if(m) m.innerHTML = mine.length ? 
-    mine.map(o => '<div class="whiteRow"><div><b>'+esc(o.net)+' '+esc(o.size)+'</b> → '+esc(o.phone)+'<br><small>GH₵'+o.price.toFixed(2)+' • <b>'+o.status+'</b></small></div><button class="btn2" onclick="openWhatsApp(\'Hello, my data order '+o.net+' '+o.size+' to '+o.phone+' has not come\')">💬 Help</button></div>').join('') : 
-    'No data orders yet'; 
+function renderBundles(){
+  let list=allBundles().filter(b=>b.active && (selectedDataNet==='All' || b.net===selectedDataNet));
+  let box=document.getElementById('bundlesList'); if(!box) return;
+  box.innerHTML=list.length?'<div class="bundleGrid">'+list.map(b=>'<div class="bundleCard '+(selectedBundleId===b.id?'selected':'')+'" onclick="selectBundle(\''+b.id+'\')"><span class="netBadge net-'+esc(b.net)+'">'+esc(b.net)+'</span><br><b style="font-size:22px">'+esc(b.size)+'</b><br><small>Non-Expiry</small><br><b style="font-size:18px">GH₵'+b.price.toFixed(2)+'</b><br><button class="btn btn-green" style="padding:8px;margin:6px 0 0">Buy →</button></div>').join('')+'</div>':'<p class="small">No bundle for this network yet. Admin go add am.</p>';
+  let mine=allDataOrders().filter(o=>norm(o.user)===norm(currentUser)); let m=document.getElementById('myDataOrders'); if(m) m.innerHTML=mine.length?mine.map(o=>'<div class="whiteRow"><div><b>'+esc(o.net)+' '+esc(o.size)+'</b> → '+esc(o.phone)+'<br><small>GH₵'+o.price.toFixed(2)+' • <b>'+o.status+'</b></small></div><button class="btn2" onclick="openWhatsApp(\'Hello, my data order '+o.net+' '+o.size+' to '+o.phone+' has not come\')">💬 Help</button></div>').join(''):'No data orders yet';
 }
-
-// ... (rest of the original functions remain the same: addBundle, editBundlePrice, etc.)
-// For brevity in this response, the remaining functions (doDeposit, doWithdraw, renderTasks, admin functions, etc.) 
-// are identical to your previous version. The critical optimized parts are above.
-
-// Keep all remaining functions from your last working version exactly as they were.
-// Only the sync system, adaptive polling, merge logic, and light data handling were upgraded.
-
+async function buyData(){ if(!selectedBundleId) return alert('Tap any bundle first - pop-up go come'); openDataModal(selectedBundleId); }
+async function addBundle(){ let net=document.getElementById('newBundleNet').value; let size=document.getElementById('newBundleSize').value.trim(); let price=parseFloat(document.getElementById('newBundlePrice').value||0); if(!size) return alert('Enter Size'); if(!price||price<=0) return alert('Enter Price'); let b={id:'B'+Date.now(),net,size,price,active:true}; DB.bundles.push(b); try{ await patchCloud('',{bundles:DB.bundles}); }catch(e){} saveLocal(); document.getElementById('newBundleSize').value=''; document.getElementById('newBundlePrice').value=''; alert('✅ Bundle Added'); renderAdmin(); }
+async function editBundlePrice(id){ let b=allBundles().find(x=>x.id===id); if(!b) return; let np=prompt('New Price for '+b.net+' '+b.size, b.price); if(np===null) return; let p=parseFloat(np); if(!p||p<=0) return alert('Enter valid price'); b.price=p; try{ await patchCloud('',{bundles:DB.bundles}); }catch(e){} saveLocal(); renderAdmin(); }
+async function toggleBundle(id){ let b=allBundles().find(x=>x.id===id); if(!b) return; b.active=!b.active; try{ await patchCloud('',{bundles:DB.bundles}); }catch(e){} saveLocal(); renderAdmin(); }
+async function deleteBundle(id){ if(!confirm('Delete bundle?')) return; DB.bundles=DB.bundles.filter(x=>x.id!==id); try{ await patchCloud('',{bundles:DB.bundles}); }catch(e){} saveLocal(); renderAdmin(); }
+async function markDataSent(id){ let o=allDataOrders().find(x=>x.id===id); if(!o) return; if(!confirm('You don send '+o.net+' '+o.size+' to '+o.phone+'?')) return; o.status='SENT'; let u=fixUser(o.user); let uu=toArr(u.dataOrders).find(x=>x.id===id); if(uu) uu.status='SENT'; await patchUser(o.user); await patchListItem('dataOrders',o); renderAdmin(); }
+async function refundData(id){ let o=allDataOrders().find(x=>x.id===id); if(!o) return; if(!confirm('Refund GH₵'+o.price+' to '+o.user+'?')) return; o.status='REFUNDED'; let u=fixUser(o.user); u.balance=Math.round((u.balance+o.price)*100)/100; let uu=toArr(u.dataOrders).find(x=>x.id===id); if(uu) uu.status='REFUNDED'; await patchUser(o.user); await patchListItem('dataOrders',o); renderAdmin(); }
+document.getElementById('depProof').addEventListener('change',function(){let f=this.files[0]; if(!f)return; compressImage(f,function(small){ depProofImg=small; let p=document.getElementById('depPreview'); p.src=small; p.classList.remove('hidden'); });});
+async function doDeposit(){ let agree=document.getElementById('agreeFakeWarn'); if(agree&&!agree.checked) return alert('⚠️ Tick the box'); let amt=parseFloat(document.getElementById('depAmt').value||0); let name=document.getElementById('depName').value.trim(); let num=document.getElementById('depNum').value.trim(); if(!amt||amt<=0) return alert('❌ Enter Amount'); if(!name) return alert('❌ Enter MoMo Name'); if(!num) return alert('❌ Enter MoMo Number'); if(!depProofImg) return alert('❌ Upload Proof'); if(!confirm('⚠️ FAKE = REVERSE + SUSPENSION!\nDid you really pay GH₵'+amt+'?')) return; let depId=Date.now(); let d={id:depId,user:currentUser,amt,name,num,proofImg:depProofImg,status:'PENDING_AUTO',autoCredited:false,time:new Date().toLocaleString()}; let u=fixUser(currentUser); let dLight={id:depId,user:currentUser,amt,name,num,status:'PENDING_AUTO',autoCredited:false,time:d.time,hasProof:true}; u.deposits.unshift(dLight); DB.deposits.unshift(dLight); saveLocal(); let ok=await patchListItem('deposits',d); await patchUser(currentUser); document.getElementById('depStatus').innerText='⏳ Saved '+(ok?'to Server ✅':'locally')+' - Auto-crediting in 15s...'; let ce=document.getElementById('depCount'); ce.classList.remove('hidden'); let left=15; ce.innerText='Auto-crediting in... '+left+'s'; let timer=setInterval(async function(){ left--; if(left<=0){ clearInterval(timer); let dep=toArr(DB.deposits).find(x=>x.id===depId); if(dep && !dep.autoCredited){ dep.status='AUTO_APPROVED'; dep.autoCredited=true; let uu=fixUser(dep.user); uu.balance=Math.round((uu.balance+dep.amt)*100)/100; let ud=toArr(uu.deposits).find(x=>x.id===depId); if(ud){ud.status='AUTO_APPROVED'; ud.autoCredited=true;} saveLocal(); await patchUser(dep.user); await patchListItem('deposits',{...dep,proofImg:depProofImg}); updateUI(); ce.innerText='✅ Auto-Credited! GH₵'+dep.amt; alert('✅ Auto-Credited! GH₵'+dep.amt+' don enter!'); } } else { ce.innerText='Auto-crediting in... '+left+'s'; } },1000); depProofImg=''; document.getElementById('depPreview').classList.add('hidden'); document.getElementById('depPreview').src=''; document.getElementById('depProof').value=''; ['depAmt','depName','depNum'].forEach(id=>{let e=document.getElementById(id); if(e)e.value='';}); }
+async function doWithdraw(){let amt=parseFloat(document.getElementById('wdAmt').value||0); if(!amt||amt<10)return alert('Min GH₵10'); let u=fixUser(currentUser); if(u.balance<amt)return alert('Balance low!'); u.balance=Math.round((u.balance-amt)*100)/100; let w={id:Date.now(),user:currentUser,amt,name:document.getElementById('wdName').value.trim(),num:document.getElementById('wdNum').value.trim(),status:'PENDING',time:new Date().toLocaleString()}; u.wd.unshift(w); DB.wd.unshift(w); saveLocal(); await patchUser(currentUser); await patchListItem('wd',w); updateUI(); document.getElementById('wdStatus').innerText='✅ Sent! Saved to Server';}
+function updateRefUI(){let e=document.getElementById('refLink'); if(e)e.value=getLink(); let l=toArr(DB.referrals).filter(x=>norm(x.referrer)===norm(currentUser)); let el=document.getElementById('refList'); if(el)el.innerHTML=l.length?l.map(x=>'<div class="whiteRow"><span>'+esc(x.invited)+' - +GH₵'+x.reward+'</span></div>').join(''):'No invites yet';}
+function copyRef(){let ta=document.createElement('textarea'); ta.value=getLink(); document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); alert('✅ Copied!');}catch(e){prompt('Copy:',getLink());} document.body.removeChild(ta);}
+async function shareAll(){let text='Join Falcon Task - Do tasks, earn money! '+getLink(); try{ if(navigator.share){ await navigator.share({title:'Falcon Task',text:text,url:getLink()}); return; } }catch(e){} window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');}
+async function payForTask(){if(!currentUser)return alert('Login first'); let title=document.getElementById('myTaskTitle').value.trim(); let desc=document.getElementById('myTaskDesc').value.trim(); let reward=parseFloat(document.getElementById('myTaskReward').value||0); let qty=parseInt(document.getElementById('myTaskQty').value||0); let cat=document.getElementById('myTaskCat').value||'Other'; if(!title||!reward||!qty)return alert('Fill title, reward, quantity'); let sub=Math.round(reward*qty*100)/100; let total=Math.round((sub+POST_FEE)*100)/100; let u=fixUser(currentUser); if(u.balance<total)return alert('Balance low! Need GH₵'+total.toFixed(2)); if(!confirm('Pay GH₵'+total.toFixed(2)+' now?'))return; u.balance=Math.round((u.balance-total)*100)/100; DB.adminFees=Math.round(((DB.adminFees||0)+POST_FEE)*100)/100; let task={id:'T'+Date.now(),title,desc,reward,max:qty,done:0,creator:currentUser,status:'PENDING_PAYMENT',paid:sub,fee:POST_FEE,totalPaid:total,cat,needUser:document.getElementById('myTaskNeedUser').checked,time:new Date().toLocaleString()}; DB.tasks.unshift(task); saveLocal(); await patchUser(currentUser); await patchListItem('tasks',task); try{ await patchCloud('',{adminFees:DB.adminFees}); }catch(e){} alert('✅ Paid - Saved to Server, Admin go approve.'); ['myTaskTitle','myTaskDesc','myTaskReward','myTaskQty'].forEach(id=>{let e=document.getElementById(id); if(e)e.value='';}); renderTasks();}
+function doTask(id){let t=allTasks().find(x=>x.id===id); if(!t)return; if(norm(t.creator)===norm(currentUser))return alert('You no fit do your own task'); if(t.done>=t.max)return alert('Task don full'); document.getElementById('proofId').value=id; document.getElementById('proofTitle').innerText=t.title; document.getElementById('proofDesc').innerText=t.desc+' | Reward: GH₵'+t.reward+' | Category: '+getTaskCat(t)+' | You fit do MANY times!'; proofImg=''; document.getElementById('taskPreview').classList.add('hidden'); document.getElementById('taskPreview').src=''; document.getElementById('taskImg').value=''; document.getElementById('submitSaveStatus').innerText=''; document.getElementById('taskModal').classList.add('show');}
+function closeTaskModal(){document.getElementById('taskModal').classList.remove('show');}
+document.getElementById('taskImg').addEventListener('change',function(){let f=this.files[0]; if(!f)return; compressImage(f,function(small){ proofImg=small; let p=document.getElementById('taskPreview'); p.src=small; p.classList.remove('hidden'); });});
+async function submitProof(){ let id=document.getElementById('proofId').value; let t=allTasks().find(x=>x.id===id); if(!t)return; if(!proofImg)return alert('📸 Upload screenshot first!'); let btn=document.getElementById('submitProofBtn'); btn.innerText='⏳ Saving...'; btn.disabled=true; let c={id:'C'+Date.now(),taskId:id,title:t.title,reward:t.reward,creator:t.creator,user:currentUser,username:document.getElementById('taskUser').value.trim(),proof:document.getElementById('taskNote').value.trim(),proofImg,status:'PENDING',time:new Date().toLocaleString()}; DB.completions.unshift(c); saveLocal(); queueOutbox({type:'item',list:'completions',item:c}); let ok=false; try{ await putCloud('/completions/'+safeKey(c.id), c); let v=await getCloud('/completions/'+safeKey(c.id)); if(v && v.id===c.id) ok=true; }catch(e){} if(ok){ outbox=outbox.filter(j=>!(j.item&&j.item.id===c.id)); saveOutbox(); } closeTaskModal(); proofImg=''; document.getElementById('taskPreview').classList.add('hidden'); document.getElementById('taskPreview').src=''; document.getElementById('taskImg').value=''; document.getElementById('taskUser').value=''; document.getElementById('taskNote').value=''; btn.innerText='✅ Submit Screenshot - Saves Instantly'; btn.disabled=false; alert(ok?'✅ Submitted! Saved to Server':'✅ Submitted! Saved locally, syncing in 5s'); renderTasks(); flushOutbox(); }
+function copyTask(id){let t=allTasks().find(x=>x.id===id); if(!t)return; let txt=t.title+'\n'+(t.desc||'')+'\nReward: GH₵'+t.reward; let ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); alert('✅ Copied!');}catch(e){prompt('Copy:',txt);} document.body.removeChild(ta);}
+async function shareTask(id){let t=allTasks().find(x=>x.id===id); if(!t)return; let txt=t.title+'\n'+(t.desc||'')+'\nReward: GH₵'+t.reward; try{ if(navigator.share){ await navigator.share({title:t.title,text:txt,url:getLink()}); return; } }catch(e){} window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');}
+function renderTasks(){let box=document.getElementById('tasksList'); if(!box)return; let all=allTasks().filter(t=>t.status==='APPROVED'); let ap=selectedTaskCat==='All'?all:all.filter(t=>getTaskCat(t)===selectedTaskCat); box.innerHTML=ap.length?ap.map(t=>{let icon=getTaskCat(t)==='Follow'?'👥':getTaskCat(t)==='Like'?'❤️':getTaskCat(t)==='Watch'?'▶️':getTaskCat(t)==='Share'?'📤':'📋'; return '<div class="taskCard"><div class="taskLeft">'+icon+'</div><div class="taskInfo"><div style="display:flex;justify-content:space-between;gap:6px"><div class="taskTitle">'+esc(t.title)+'</div><div class="taskPrice">GH₵'+t.reward+'</div></div><div class="taskDesc">'+esc(t.desc||'')+'</div><div class="small">Category: '+getTaskCat(t)+' • By: '+esc(t.creator)+' • Done: '+(t.done||0)+'/'+(t.max||100)+'</div><div style="display:flex;gap:6px;margin-top:8px"><button class="btn2" style="flex:1" onclick="copyTask(\''+t.id+'\')">Copy</button><button class="btn2" style="flex:1;background:#111;color:#A3E635;border:none" onclick="shareTask(\''+t.id+'\')">Share</button></div></div><button class="plusBtn" onclick="doTask(\''+t.id+'\')">+</button></div>';}).join(''):'<p class="small" style="color:#111">No tasks for '+selectedTaskCat+' yet. Tap All to see all.</p>'; let mine=allCompletions().filter(c=>norm(c.user)===norm(currentUser)); let m=document.getElementById('myTaskCompletions'); if(m)m.innerHTML=mine.length?mine.map(c=>'<div class="subRow"><img src="'+(c.proofImg||'')+'" class="thumbSmall" onclick="openImgViewer(this.src)"><div style="flex:1"><b style="font-size:13px">'+esc(c.title)+'</b><br><small>GH₵'+c.reward+' • <b>'+c.status+'</b></small></div></div>').join(''):'No submissions'; let myT=allTasks().filter(t=>norm(t.creator)===norm(currentUser)); let mt=document.getElementById('myPostedTasks'); if(mt)mt.innerHTML=myT.length?myT.map(t=>'<div class="whiteRow"><div><b>'+esc(t.title)+'</b><br><small>Category: '+getTaskCat(t)+' • GH₵'+t.reward+' × '+t.max+' • <b>'+t.status+'</b></small></div></div>').join(''):'No tasks posted'; document.getElementById('tasksAvailTop').innerText=all.length; let hc=document.getElementById('homeTasksCount'); if(hc) hc.innerText=all.length+' Available';}
+document.getElementById('myTaskReward').addEventListener('input',calcTotal); document.getElementById('myTaskQty').addEventListener('input',calcTotal); function calcTotal(){let r=parseFloat(document.getElementById('myTaskReward').value||0); let q=parseInt(document.getElementById('myTaskQty').value||0); if(r&&q){let sub=r*q; document.getElementById('taskTotalShow').innerHTML='Reward: GH₵'+sub.toFixed(2)+' + GH₵1 fee = <b>Total: GH₵'+(sub+1).toFixed(2)+'</b>';} else document.getElementById('taskTotalShow').innerText='Total: GH₵0.00';}
+function renderPlans(){document.getElementById('plansList').innerHTML=DB.plans.map((p,i)=>'<div class="card"><b>'+esc(p.name)+'</b> - GH₵'+p.price+'<br><small>GH₵'+p.daily+'/day × '+p.days+' = GH₵'+(p.daily*p.days).toFixed(2)+' (NOT guaranteed)</small><br><button class="btn btn-green" onclick="joinPlan('+i+')">Join - Pay GH₵'+p.price+'</button></div>').join(''); let mine=allSavings().filter(s=>norm(s.user)===norm(currentUser)); document.getElementById('mySavings').innerHTML=mine.length?mine.map(s=>'<div class="card"><b>'+esc(s.planName)+' - GH₵'+s.amount+' • Days: '+s.daysDone+'/'+s.days+' • Earned GH₵'+(s.earned||0).toFixed(2)+' • <b>'+(s.active?'Active':'Ended')+'</b></b></div>').join(''):'<p class="small" style="color:#D9F99D">No savings</p>';}
+async function joinPlan(i){let p=DB.plans[i]; if(!p)return; let u=fixUser(currentUser); if(u.balance<p.price)return alert('Balance low! Deposit first.'); if(!confirm('Join '+p.name+' for GH₵'+p.price+'?'))return; u.balance=Math.round((u.balance-p.price)*100)/100; let s={id:'S'+Date.now(),user:currentUser,planName:p.name,amount:p.price,daily:p.daily,days:p.days,daysDone:0,earned:0,active:true,lastCredit:Date.now(),referredBy:u.referredBy||'',time:new Date().toLocaleString()}; DB.savings.unshift(s); u.savings.unshift(s); if(!DB.savingsByUser) DB.savingsByUser={}; if(!DB.savingsByUser[currentUser]) DB.savingsByUser[currentUser]=[]; DB.savingsByUser[currentUser].unshift(s); saveLocal(); await patchUser(currentUser); await patchListItem('savings',s); alert('✅ Joined Savings!'); renderPlans(); updateUI();}
+function adminLogin(){let v=(document.getElementById('adminPass').value||'').trim().toUpperCase(); document.getElementById('adminPass').value=''; if(v!=='XR30')return alert('Wrong code'); localStorage.setItem('falconTaskAdmin',JSON.stringify({admin:true})); showAdmin();}
+function showAdmin(){['auth','adminAuth','main'].forEach(x=>document.getElementById(x).classList.add('hidden')); document.getElementById('adminMain').classList.remove('hidden'); document.getElementById('bottomNav').style.display='none'; renderAdmin(); switchAdminTab('customers'); loadAdminAll(true); startLive();}
+function adminLogout(){localStorage.removeItem('falconTaskAdmin'); location.reload();}
+function switchAdminTab(t){['customers','tasks','data','savings','wallet'].forEach(x=>{let e=document.getElementById('adminTab-'+x); if(e)e.classList.toggle('hidden',x!==t);}); renderAdmin(); loadAdminAll(false);}
+async function savePlans(){let p1={name:document.getElementById('p1Name').value||'Plan 1',price:parseFloat(document.getElementById('p1Price').value||80),daily:parseFloat(document.getElementById('p1Daily').value||1.5),days:parseInt(document.getElementById('p1Days').value||80)}; let p2={name:document.getElementById('p2Name').value||'Plan 2',price:parseFloat(document.getElementById('p2Price').value||150),daily:parseFloat(document.getElementById('p2Daily').value||2.75),days:parseInt(document.getElementById('p2Days').value||80)}; DB.plans=[p1,p2]; try{ await patchCloud('',{plans:DB.plans}); }catch(e){} saveLocal(); alert('✅ Plans saved!'); renderAdmin();}
+async function deleteTaskAdmin(id){let t=allTasks().find(x=>x.id===id); if(!t)return; if(!confirm('Delete "'+t.title+'"?'))return; DB.tasks=allTasks().filter(x=>x.id!==id); saveLocal(); renderAdmin(); renderTasks();}
+async function suspendForFake(userId){if(!confirm('Suspend '+userId+'?'))return; let u=DB.users[userId]; if(!u)return; u.suspended=true; u.suspendReason='FAKE DEPOSIT'; await patchUser(userId); renderAdmin();}
+async function unsuspendUser(userId){let u=DB.users[userId]; if(!u)return; u.suspended=false; u.suspendReason=''; await patchUser(userId); renderAdmin();}
+async function loadAdminAll(force){ setSync('FAST - Loading Admin...'); try{ let [users,comps,deps,wds] = await Promise.all([ getCloud('/users').catch(()=>null), getCloud('/completions').catch(()=>null), getCloud('/deposits').catch(()=>null), getCloud('/wd').catch(()=>null) ]); if(users){ Object.keys(users).forEach(raw=>{ let id=safeDecode(raw); let cu=users[raw]; if(!DB.users[id]) DB.users[id]=cu; else { if((cu.balance||0)!==(DB.users[id].balance||0)) DB.users[id].balance=cu.balance; if(cu.suspended) DB.users[id].suspended=true; if(cu.wd && toArr(cu.wd).length){ let map={}; toArr(DB.users[id].wd).forEach(x=>{if(x&&x.id)map[x.id]=x;}); toArr(cu.wd).forEach(x=>{if(x&&x.id)map[x.id]=x;}); DB.users[id].wd=Object.values(map); } } }); } if(comps){ let arr=toArr(comps); let seen={}; toArr(DB.completions).forEach(x=>seen[x.id]=1); arr.forEach(c=>{ if(c&&c.id&&!seen[c.id]) DB.completions.push(c); }); } if(deps){ let arr=toArr(deps); let seen={}; toArr(DB.deposits).forEach(x=>seen[x.id]=1); arr.forEach(d=>{ if(d&&d.id&&!seen[d.id]) DB.deposits.push(d); }); } if(wds){ let arr=toArr(wds); let seen={}; toArr(DB.wd).forEach(x=>seen[x.id]=1); arr.forEach(w=>{ if(w&&w.id&&!seen[w.id]) DB.wd.push(w); else if(w&&w.id){ let ex=toArr(DB.wd).find(y=>y.id===w.id); if(ex){ Object.assign(ex,w); } } }); } saveLocal(); setSync('FAST LIVE - '+Object.keys(DB.users).length+' users • '+allWithdrawals().length+' WD'); renderAdmin(); }catch(e){ setSync('Admin offline'); } }
+function refreshUI(){ if(currentUser) try{updateUI();}catch(e){} if(!document.getElementById('adminMain').classList.contains('hidden')) try{renderAdmin();}catch(e){} try{renderTasks();}catch(e){} }
+function renderAdmin(){ let names=Object.keys(DB.users); let deps=allDeposits(); let savs=allSavings(); let wds=allWithdrawals(); let orders=allDataOrders(); let acts=[]; orders.slice(0,3).forEach(o=> acts.push('📶 <b>'+esc(o.user)+'</b> bought '+esc(o.net)+' '+esc(o.size)+' → '+esc(o.phone))); savs.slice(0,3).forEach(s=> acts.push('💰 <b>'+esc(s.user)+'</b> joined '+esc(s.planName))); deps.slice(0,3).forEach(d=> acts.push('💳 <b>'+esc(d.user)+'</b> deposited GH₵'+d.amt)); wds.slice(0,3).forEach(w=> acts.push('💸 <b>'+esc(w.user)+'</b> withdrew GH₵'+w.amt+' • '+w.status)); let la=document.getElementById('liveActivity'); if(la) la.innerHTML=acts.length?acts.join('<br>'):'No activity yet'; document.getElementById('adminCust').innerHTML='<div class="card"><h3>👥 Customers ('+names.length+')</h3><button class="btn2" onclick="loadAdminAll(true)">🔄 Load All From Server</button>'+names.map(n=>{let u=DB.users[n]; return '<div class="whiteRow"><div><b>'+esc(u.name)+'</b><br><small>'+esc(n)+' • Bal GH₵'+(u.balance||0).toFixed(2)+' • '+(u.suspended?'🚫 SUSPENDED':'✅ Active')+'</small></div><div>'+(u.suspended?'<button class="btn2" onclick="unsuspendUser(\''+n+'\')">Un-suspend</button>':'<button class="btn2 btn-red" onclick="suspendForFake(\''+n+'\')">🚫 Suspend</button>')+'</div></div>';}).join('')+'</div>'; let pendT=allTasks().filter(t=>t.status==='PENDING_PAYMENT'); let pendC=allCompletions().filter(c=>c.status==='PENDING'); let live=allTasks().filter(t=>t.status==='APPROVED'); document.getElementById('adminTasks').innerHTML='<div class="card"><h3>⏳ Waiting - '+pendT.length+'</h3>'+(pendT.length?pendT.map(t=>'<div class="whiteRow"><div><b>'+esc(t.title)+'</b> • Category: '+getTaskCat(t)+' • GH₵'+(t.totalPaid||0)+'</div><button class="btn2" style="background:#90EE90" onclick="approveTask(\''+t.id+'\')">✅ Approve</button></div>').join(''):'No pending')+'<h3>✅ Live - '+live.length+'</h3>'+(live.length?live.map(t=>'<div class="whiteRow"><div><b>'+esc(t.title)+'</b> • '+getTaskCat(t)+' • GH₵'+t.reward+'</div><button class="btn2 btn-red" onclick="deleteTaskAdmin(\''+t.id+'\')">🗑️ Delete</button></div>').join(''):'No live')+'<h3>💰 Completions - '+pendC.length+'</h3>'+(pendC.length?pendC.map(c=>'<div style="border-bottom:1px solid #eee;padding:8px"><div style="display:flex;gap:8px"><img src="'+(c.proofImg||'')+'" class="thumb" onclick="openImgViewer(this.src)"><div><b>'+esc(c.user)+'</b> did <b>'+esc(c.title)+'</b> • GH₵'+c.reward+'</div></div><br><button class="btn2" style="background:#90EE90" onclick="approveComp(\''+c.id+'\')">✅ Pay</button> <button class="btn2 btn-red" onclick="rejectComp(\''+c.id+'\')">❌ Reject</button></div>').join(''):'No pending')+'</div>'; document.getElementById('adminBundlesList').innerHTML='<h4>Bundles</h4>'+(allBundles().length?allBundles().map(b=>'<div class="whiteRow"><div><span class="netBadge net-'+esc(b.net)+'">'+esc(b.net)+'</span> <b>'+esc(b.size)+'</b> - GH₵'+b.price.toFixed(2)+' • '+(b.active?'✅':'⏸️')+'</div><div><button class="btn2" onclick="editBundlePrice(\''+b.id+'\')">✏️ Price</button><button class="btn2 btn-red" onclick="deleteBundle(\''+b.id+'\')">🗑️</button></div></div>').join(''):'No bundles'); document.getElementById('adminDataOrders').innerHTML='<h4>Orders ('+orders.length+')</h4>'+(orders.length?orders.map(o=>'<div style="border-bottom:1px solid #eee;padding:8px"><b>'+esc(o.user)+'</b> <b>'+esc(o.net)+' '+esc(o.size)+'</b> GH₵'+o.price+' → '+esc(o.phone)+' • <b>'+o.status+'</b><br>'+(o.status==='PENDING'?'<button class="btn2" style="background:#90EE90" onclick="markDataSent(\''+o.id+'\')">✅ Sent</button> <button class="btn2 btn-red" onclick="refundData(\''+o.id+'\')">❌ Refund</button>':'')+'</div>').join(''):'No orders'); document.getElementById('adminSavingsList').innerHTML='<div class="card"><h3>💰 Savings ('+savs.length+')</h3>'+(savs.length?savs.map(s=>'<div class="whiteRow"><div><b>'+esc(s.user)+'</b> - '+esc(s.planName)+' GH₵'+s.amount+' • Earned GH₵'+(s.earned||0).toFixed(2)+' • '+(s.active?'Active':'Ended')+'</div>'+(s.active?'<button class="btn2" style="background:#90EE90" onclick="creditSaving(\''+s.id+'\')">✅ Confirm Today</button>':'')+'</div>').join(''):'No savings')+'</div>'; document.getElementById('adminWallet').innerHTML='<h4>Deposits ('+deps.length+')</h4><button class="btn2" onclick="loadAdminAll(true)">🔄 Load Deposits</button>'+(deps.length?deps.map(d=>'<div style="border-bottom:1px solid #eee;padding:8px"><div style="display:flex;gap:8px"><img src="'+(d.proofImg||'')+'" class="thumb" onclick="openImgViewer(this.src)"><div><b>'+esc(d.user)+'</b> • GH₵'+d.amt+' • <b>'+d.status+'</b></div></div>'+(d.status==='AUTO_APPROVED'?'<br><button class="btn2 btn-red" onclick="reverseFakeDeposit('+d.id+')">❌ Fake - Reverse</button>':'')+'</div>').join(''):'No deposits')+'<h4>Withdrawals ('+wds.length+')</h4>'+wds.map(w=>'<div class="whiteRow"><span>'+esc(w.user)+' • GH₵'+w.amt+' • <b>'+w.status+'</b></span>'+(w.status==='PENDING'?'<button class="btn2" style="background:#90EE90" onclick="approveWd('+w.id+')">Approve</button>':'')+'</div>').join('')+'<h4>🎁 Referrals</h4>'+toArr(DB.referrals).map(x=>'<div class="whiteRow"><span><b>'+esc(x.referrer)+'</b> invited <b>'+esc(x.invited)+'</b> • +GH₵'+x.reward+'</span></div>').join(''); }
+async function approveTask(id){let t=allTasks().find(x=>x.id===id); if(t){t.status='APPROVED'; await patchListItem('tasks',t);} renderAdmin(); renderTasks();}
+async function approveComp(cid){let c=allCompletions().find(x=>x.id===cid); if(!c||c.status!=='PENDING')return; c.status='APPROVED'; let t=allTasks().find(x=>x.id===c.taskId); if(t){t.done=(t.done||0)+1; await patchListItem('tasks',t);} let u=fixUser(c.user); u.balance=Math.round((u.balance+c.reward)*100)/100; await patchUser(c.user); await patchListItem('completions',c); renderAdmin();}
+async function rejectComp(cid){let c=allCompletions().find(x=>x.id===cid); if(c){c.status='REJECTED'; await patchListItem('completions',c);} renderAdmin();}
+async function reverseFakeDeposit(id){let d=allDeposits().find(x=>x.id===id); if(!d)return; if(!confirm('FAKE? Reverse?'))return; d.status='REJECTED_FAKE'; let u=fixUser(d.user); if(d.autoCredited){ u.balance=Math.max(0, Math.round((u.balance-d.amt)*100)/100); } u.suspended=true; u.suspendReason='FAKE DEPOSIT'; await patchUser(d.user); await patchListItem('deposits',d); renderAdmin();}
+async function approveWd(id){let w=allWithdrawals().find(x=>x.id==id||x.id===id); if(w){w.status='APPROVED'; let u=fixUser(w.user); let uw=toArr(u.wd).find(x=>x.id==id||x.id===id); if(uw) uw.status='APPROVED'; await patchUser(w.user); await patchListItem('wd',w);} renderAdmin();}
+async function creditSaving(id){let s=allSavings().find(x=>x.id===id); if(!s||!s.active)return; if(!confirm('Confirm GH₵'+s.daily+' for '+s.user+'?'))return; let u=fixUser(s.user); u.balance=Math.round((u.balance+s.daily)*100)/100; s.earned=Math.round(((s.earned||0)+s.daily)*100)/100; s.daysDone++; if(s.daysDone>=s.days)s.active=false; await patchUser(s.user); await patchListItem('savings',s); renderAdmin();}
 loadLocal();
-(function(){ 
-  syncNow(true); 
-  startLive(); 
-  flushOutbox(); 
-  
-  try{ 
-    let u = new URL(location.href); 
-    if(u.searchParams.get('admin')==='1'){ showAdminAuth(); return; }
-  }catch(e){} 
-  
-  try{ 
-    let a = JSON.parse(localStorage.getItem('falconTaskAdmin')||'null'); 
-    if(a && a.admin){ showAdmin(); return; }
-  }catch(e){} 
-  
-  try{ 
-    let s = JSON.parse(localStorage.getItem('falconTaskSession')||'null'); 
-    if(s && s.id){ 
-      (async()=>{ 
-        try{ 
-          let sv = await getCloud('/users/'+safeKey(s.id)); 
-          if(sv && sv.pass === s.pass){ 
-            DB.users[s.id] = sv; 
-            saveLocal(); 
-          } 
-        }catch(e){} 
-        if(DB.users[s.id]) doLogin(s.id, s.pass, true); 
-      })(); 
-    }
-  }catch(e){} 
-  
-  if(getPendingRef()){ 
-    let e = document.getElementById('refCodeInput'); 
-    if(e) e.value = getPendingRef(); 
-    switchAuth('create'); 
-  } 
-})();
+(function(){ syncNow(true); startLive(); flushOutbox(); try{let u=new URL(location.href); if(u.searchParams.get('admin')==='1'){ showAdminAuth(); return; }}catch(e){} try{let a=JSON.parse(localStorage.getItem('falconTaskAdmin')||'null'); if(a&&a.admin){showAdmin(); return;}}catch(e){} try{let s=JSON.parse(localStorage.getItem('falconTaskSession')||'null'); if(s&&s.id){ (async()=>{ try{ let sv=await getCloud('/users/'+safeKey(s.id)); if(sv && sv.pass===s.pass){ DB.users[s.id]=sv; saveLocal(); } }catch(e){} if(DB.users[s.id]) doLogin(s.id,s.pass,true); })(); }}catch(e){} if(getPendingRef()){let e=document.getElementById('refCodeInput'); if(e)e.value=getPendingRef(); switchAuth('create');} })();
 </script>
 </body></html>
