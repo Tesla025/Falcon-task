@@ -159,8 +159,8 @@ img.thumbSmall{width:38px;height:38px;object-fit:cover;border-radius:50%;border:
 <div id="page-savings" class="hidden"><div class="card"><h3 style="margin:0 0 5px;font-size:14px">💰 Savings Plans</h3><div class="warn"><b>⚠️ No guaranteed profit.</b> Earnings credit automatically 24 hours after joining.</div><div id="plansList"></div><div><b style="color:#fff">My Savings</b><div id="mySavings"></div></div></div></div>
 </div>
 
-<div id="adminMain" class="wrap hidden"><h2 style="color:#fff;font-size:18px">👑 ADMIN - FAST LIVE</h2><div id="syncStatus3" class="syncBar"><span class="liveDot"></span><span id="syncTxt3">FAST</span></div><div class="card"><b>⚡ LIVE ACTIVITY</b><div id="liveActivity" style="font-size:11px;color:#e8ffe8">Waiting...</div></div><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn2" onclick="switchAdminTab('customers')">👥 Customers</button><button class="btn2" onclick="switchAdminTab('tasks')">📋 Tasks</button><button class="btn2" onclick="switchAdminTab('data')">📶 Data</button><button class="btn2" onclick="switchAdminTab('savings')">💰 Savings</button><button class="btn2" onclick="switchAdminTab('wallet')">💳 Wallet</button><button class="btn2" onclick="loadAdminAll(true)">🔄 Refresh</button><button class="btn2" onclick="adminLogout()">🚪 Logout</button></div>
-<div id="adminTab-customers"><div id="adminCust"></div></div><div id="adminTab-tasks" class="hidden"><div id="adminTasks"></div></div>
+<div id="adminMain" class="wrap hidden"><h2 style="color:#fff;font-size:18px">👑 ADMIN - FAST LIVE</h2><div id="syncStatus3" class="syncBar"><span class="liveDot"></span><span id="syncTxt3">FAST</span></div><div class="card"><b>⚡ LIVE ACTIVITY</b><div id="liveActivity" style="font-size:11px;color:#e8ffe8">Waiting...</div></div><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn2" onclick="switchAdminTab('customers')">👥 Customers</button><button class="btn2" onclick="switchAdminTab('tasks')">📋 Tasks</button><button class="btn2" onclick="switchAdminTab('data')">📶 Data</button><button class="btn2" onclick="switchAdminTab('savings')">💰 Savings</button><button class="btn2" onclick="switchAdminTab('wallet')">💳 Wallet</button><button class="btn2" onclick="loadAdminAll(true)">🔄 Refresh</button><button class="btn2" onclick="adminLogout()">🚪 Logout</button></ 
+<div id="adminTab-customers"><div class="card"><h3>💵 Credit / Debit Customer</h3><input id="creditUserId" list="creditUsers" onfocus="fillCreditList()" placeholder="Customer Gmail or Phone"><datalist id="creditUsers"></datalist><input id="creditAmt" type="number" step="0.01" placeholder="Amount (GH₵)"><input id="creditNote" placeholder="Reason (optional)"><button class="btn btn-green" onclick="adminCreditUser('credit')">➕ Credit Customer</button><button class="btn btn-red" onclick="adminCreditUser('debit')">➖ Debit Customer</button></div><div id="adminCust"></div></div>
 <div id="adminTab-data" class="hidden"><div class="card"><h3>📶 Set Data Bundle Prices</h3><select id="newBundleNet"><option>MTN</option><option>Telecel</option><option>AirtelTigo</option><option>Other</option></select><input id="newBundleSize" placeholder="e.g. 1GB"><input id="newBundlePrice" type="number" step="0.01" placeholder="e.g. 5.00"><button class="btn btn-green" onclick="addBundle()">➕ Add Bundle</button><div id="adminBundlesList"></div></div><div class="card"><h3>📶 Data Orders</h3><div id="adminDataOrders"></div></div></div>
 <div id="adminTab-savings" class="hidden"><div class="card"><h3>✏️ Change Savings Plan</h3><input id="p1Name" value="Plan 1"><input id="p1Price" type="number" value="80"><input id="p1Daily" type="number" step="0.01" value="1.5"><input id="p1Days" type="number" value="80"><input id="p2Name" value="Plan 2"><input id="p2Price" type="number" value="150"><input id="p2Daily" type="number" step="0.01" value="2.75"><input id="p2Days" type="number" value="80"><button class="btn btn-green" onclick="savePlans()">💾 Save Plans</button></div><div id="adminSavingsList"></div></div>
 <div id="adminTab-wallet" class="hidden"><div class="card"><h3>💰 Deposits</h3><div id="adminWallet"></div></div></div></div>
@@ -390,5 +390,34 @@ async function approveWd(id){let w=allWithdrawals().find(x=>x.id===id); if(w){w.
 async function creditSaving(id){let s=allSavings().find(x=>x.id===id); if(!s||!s.active)return; if(!confirm('Confirm GH₵'+s.daily+' for '+s.user+'?'))return; let u=fixUser(s.user); u.balance=Math.round((u.balance+s.daily)*100)/100; s.earned=Math.round(((s.earned||0)+s.daily)*100)/100; s.daysDone++; if(s.daysDone>=s.days)s.active=false; s.lastCredit=Date.now(); await patchUser(s.user); await patchListItem('savings',s); notifyTelegram("📈 <b>Manual Savings Credit</b>\n"+esc(s.user)+" +GH₵"+s.daily); renderAdmin();}
 loadLocal();
 (function(){ syncNow(true); startLive(); flushOutbox(); try{let u=new URL(location.href); if(u.searchParams.get('admin')==='1'){ showAdminAuth(); return; }}catch(e){} try{let a=JSON.parse(localStorage.getItem('falconTaskAdmin')||'null'); if(a&&a.admin){showAdmin(); return;}}catch(e){} try{let s=JSON.parse(localStorage.getItem('falconTaskSession')||'null'); if(s&&s.id){ (async()=>{ try{ let sv=await getCloud('/users/'+safeKey(s.id)); if(sv && sv.pass===s.pass){ DB.users[s.id]=sv; saveLocal(); } }catch(e){} if(DB.users[s.id]) doLogin(s.id,s.pass,true); })(); }}catch(e){} if(getPendingRef()){let e=document.getElementById('refCodeInput'); if(e)e.value=getPendingRef(); switchAuth('create');} })();
+</script><script>
+function fillCreditList(){
+  var dl=document.getElementById('creditUsers'); if(!dl) return;
+  dl.innerHTML=Object.keys(DB.users).map(function(k){return '<option value="'+esc(k)+'">'+esc(DB.users[k].name||'')+'</option>';}).join('');
+}
+async function adminCreditUser(mode){
+  var idEl=document.getElementById('creditUserId'), amtEl=document.getElementById('creditAmt'), noteEl=document.getElementById('creditNote');
+  var id=(idEl.value||'').trim().toLowerCase();
+  var amt=Math.round(parseFloat(amtEl.value)*100)/100;
+  if(!id) return alert('Enter the customer Gmail or Phone');
+  if(!amt||amt<=0) return alert('Enter a valid amount');
+  var u=null;
+  try{ var sv=await getCloud('/users/'+safeKey(id)); if(sv&&sv.id){ DB.users[id]=sv; u=sv; } }catch(e){}
+  if(!u) u=DB.users[id];
+  if(!u){ var k=Object.keys(DB.users).find(function(x){return norm(x)===norm(id);}); if(k){ id=k; u=DB.users[k]; } }
+  if(!u) return alert('Customer not found. Check the Gmail/Phone and try again.');
+  var sign=(mode==='debit')?-1:1;
+  if(sign<0 && (u.balance||0)<amt) return alert('Customer only has GH₵'+(u.balance||0).toFixed(2));
+  if(!confirm((sign>0?'CREDIT':'DEBIT')+' GH₵'+amt.toFixed(2)+(sign>0?' to ':' from ')+(u.name||id)+'?')) return;
+  u=fixUser(id);
+  u.balance=Math.round(((u.balance||0)+sign*amt)*100)/100;
+  var note=(noteEl.value||'').trim();
+  u.adminLog=(u.adminLog||[]).concat([{amt:sign*amt,note:note,time:new Date().toLocaleString()}]).slice(-50);
+  var saved=await patchUser(id);
+  notifyTelegram((sign>0?"💵 <b>Admin Credit</b>":"➖ <b>Admin Debit</b>")+"\nUser: "+esc(id)+"\nAmount: GH₵"+amt.toFixed(2)+"\nNew balance: GH₵"+u.balance.toFixed(2)+(note?"\nReason: "+esc(note):""));
+  idEl.value=''; amtEl.value=''; noteEl.value='';
+  renderAdmin();
+  alert((saved?'✅ Done! ':'⚠️ Saved on this device, will sync when online. ')+(u.name||id)+' balance is now GH₵'+u.balance.toFixed(2));
+}
 </script>
 </body></html>
