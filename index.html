@@ -397,12 +397,13 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
 </div>
 </div>
 
+<div id="page-store" class="hidden"><button class="backBtn" onclick="goBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>BACK</button><div class="cardDark"><b style="font-size:15px">🏪 My Data Store</b><p class="small">Set your own prices, share your link, keep the profit.</p></div><div id="myStoreBox"></div></div>
 <div id="page-savings" class="hidden"><button class="backBtn" onclick="goBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>BACK</button><div class="card"><h3 style="margin:0 0 5px;font-size:14px">💰 Flexible Savings</h3><div class="warn"><b>Important:</b> Illustrative rate: 2.5% weekly, compounded weekly. Each deposit has its own 30-day lock. Returns are not guaranteed; clearly disclose the actual terms and risks before accepting funds.</div><label>Amount to save (GH₵)</label><input id="savingsAmount" type="number" min="0.01" step="0.01" placeholder="Enter any amount"><button class="btn btn-green" onclick="addSavingsDeposit()">➕ Save from Wallet</button><div id="plansList"></div><div><b style="color:#fff">My Savings</b><div id="mySavings"></div></div></div></div>
 </div>
 
 <div id="adminMain" class="wrap hidden"><h2 style="color:#fff;font-size:18px">ADMIN</h2><div id="syncStatus3" class="syncBar"><span class="liveDot"></span><span id="syncTxt3">FAST</span></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b>⚡ LIVE ACTIVITY</b><button class="btn2 btn-red" style="width:auto;padding:6px 10px" onclick="clearLiveActivity()">🗑️ Clear</button></div><div id="liveActivity" style="font-size:11px;color:#F4EFE6">Waiting...</div></div><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn2" onclick="switchAdminTab('customers')">👥 Customers</button><button class="btn2" onclick="switchAdminTab('tasks')">📋 Tasks</button><button class="btn2" onclick="switchAdminTab('data')">📶 Data</button><button class="btn2" onclick="switchAdminTab('savings')">💰 Savings</button><button class="btn2" onclick="switchAdminTab('wallet')">💳 Wallet</button><button class="btn2" onclick="loadAdminAll(true)">🔄 Refresh</button><button class="btn2" onclick="adminLogout()">🚪 Logout</button></div>
 <div id="adminTab-customers"><div id="adminCust"></div></div><div id="adminTab-tasks" class="hidden"><div class="card"><button class="btn btn-green" id="adminPostToggle" onclick="toggleAdminPost()">📝 Post a Task</button><div id="adminPostBox" class="hidden"><p class="small">Admin tasks go live instantly. No fee and no payment.</p><select id="admTaskCat"><option>Follow</option><option>Like</option><option>Watch</option><option>Share</option><option>Other</option></select><input id="admTaskTitle" placeholder="Task Title"><textarea id="admTaskDesc" placeholder="Steps + Link..."></textarea><input id="admTaskReward" type="number" step="0.01" placeholder="Reward per person GH₵"><input id="admTaskQty" type="number" placeholder="Quantity e.g. 100"><label class="small"><input type="checkbox" id="admTaskNeedUser" style="width:auto"> Username required?</label><button class="btn btn-green" onclick="adminPostTask()">Post Task Live</button></div></div><div id="adminTasks"></div></div>
-<div id="adminTab-data" class="hidden"><div class="card"><h3>📶 Set Data Bundle Prices</h3><select id="newBundleNet"><option>MTN</option><option>Telecel</option><option>AirtelTigo</option><option>Other</option></select><input id="newBundleSize" placeholder="e.g. 1GB"><input id="newBundlePrice" type="number" step="0.01" placeholder="e.g. 5.00"><button class="btn btn-green" onclick="addBundle()">➕ Add Bundle</button><div id="adminBundlesList"></div></div><div class="card"><h3>📶 Data Orders</h3><div id="adminDataOrders"></div></div></div>
+<div id="adminTab-data" class="hidden"><div class="card"><h3>📶 Set Data Bundle Prices</h3><select id="newBundleNet"><option>MTN</option><option>Telecel</option><option>AirtelTigo</option><option>Other</option></select><input id="newBundleSize" placeholder="e.g. 1GB"><input id="newBundlePrice" type="number" step="0.01" placeholder="e.g. 5.00"><button class="btn btn-green" onclick="addBundle()">➕ Add Bundle</button><div id="adminBundlesList"></div></div><div class="card"><h3>🏪 Store Orders <button class="btn2" onclick="loadStoreOrders()">Refresh</button></h3><div id="adminStoreOrders"></div></div><div class="card"><h3>📶 Data Orders</h3><div id="adminDataOrders"></div></div></div>
 <div id="adminTab-savings" class="hidden"><div class="card"><h3>💰 Savings Settings</h3><p>Current displayed terms: 2.5% weekly compounding; each deposit matures separately after 30 days.</p><p>Do not advertise or credit this as guaranteed unless the business can fund it and has confirmed applicable regulatory requirements.</p></div><div id="adminSavingsList"></div></div>
 <div id="adminTab-wallet" class="hidden"><div class="card"><h3>💰 Deposits</h3><div id="adminWallet"></div></div></div></div>
 
@@ -415,6 +416,7 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
       <div class="sdItem " onclick="goMenu('home')"><i class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></i><span>Home</span><em>›</em></div>
       <div class="sdItem " onclick="goMenu('tasks')"><i class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 12l2 2 4-4"/><path d="M9 18h6"/></svg></i><span>Tasks</span><em>›</em></div>
       <div class="sdItem " onclick="goMenu('data')"><i class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h2v-4H4zM10 20h2v-8h-2zM16 20h2V8h-2z"/><path d="M3 5a14 14 0 0 1 18 0"/></svg></i><span>Buy Data</span><em>›</em></div>
+      <div class="sdItem " onclick="goMenu('store')"><i class="ic"><svg viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></i><span>My Store</span><em>›</em></div>
       <div class="sdItem " onclick="goMenu('wallet')"><i class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.2"/></svg></i><span>Wallet</span><em>›</em></div>
       <div class="sdItem " onclick="goMenu('savings')"><i class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v12"/><path d="M15 9.5c0-1.3-1.3-2-3-2s-3 .8-3 2 1.3 1.8 3 2.2 3 .9 3 2.3-1.3 2-3 2-3-.7-3-2"/></svg></i><span>Savings</span><em>›</em></div>
       <div class="sdItem " onclick="goMenu('referral')"><i class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8C10 3 6 4 7.5 7 8 8 12 8 12 8s4 0 4.5-1C18 4 14 3 12 8z"/></svg></i><span>Referral</span><em>›</em></div>
@@ -532,7 +534,7 @@ function showMain(){['auth','adminAuth','adminMain'].forEach(x=>document.getElem
 function openMenu(){ let u=DB.users[currentUser]||{}; let n=u.name||currentUser||'Guest'; let a=document.getElementById('sdAvatar'); if(a)a.innerText=(n[0]||'F').toUpperCase(); let sn=document.getElementById('sdName'); if(sn)sn.innerText=n; let si=document.getElementById('sdId'); if(si)si.innerText=currentUser||''; document.getElementById('menuPop').classList.add('show'); }
 function closeMenu(){document.getElementById('menuPop').classList.remove('show');}
 function goMenu(p){closeMenu(); showPage(p);}
-function showPage(p,fromPop){closeMenu(); ['home','tasks','referral','wallet','savings','data'].forEach(x=>{let e=document.getElementById('page-'+x); if(e)e.classList.add('hidden');}); let el=document.getElementById('page-'+p); if(el)el.classList.remove('hidden'); if(p==='referral')updateRefUI(); if(p==='tasks'){renderTasks(); fetchTasksFresh();} if(p==='savings')renderPlans(); if(p==='wallet'){updateUI(); setWalletTab(selectedWalletTab);} if(p==='data')renderBundles(); window.scrollTo(0,0);
+function showPage(p,fromPop){closeMenu(); ['home','tasks','referral','wallet','savings','data','store'].forEach(x=>{let e=document.getElementById('page-'+x); if(e)e.classList.add('hidden');}); let el=document.getElementById('page-'+p); if(el)el.classList.remove('hidden'); if(p==='referral')updateRefUI(); if(p==='tasks'){renderTasks(); fetchTasksFresh();} if(p==='savings')renderPlans(); if(p==='wallet'){updateUI(); setWalletTab(selectedWalletTab);} if(p==='data')renderBundles(); if(p==='store')renderMyStore(); window.scrollTo(0,0);
   let catBar=document.getElementById('mainCatBar');
   if(catBar) catBar.style.display = (p==='home') ? 'flex' : 'none';
   try{ if(!fromPop && p!=='home' && !(history.state&&history.state.p===p)) history.pushState({p:p},''); }catch(e){}
@@ -833,5 +835,82 @@ setTimeout(showTip,2500); setInterval(showTip,25000);
 setInterval(function(){ try{ let a=document.getElementById('adminMain'); if(a && !a.classList.contains('hidden') && !document.hidden) loadAdminAll(false); }catch(e){} },30000);
 
 (function(){ syncNow(true); startLive(); flushOutbox(); try{let u=new URL(location.href); if(u.searchParams.get('admin')==='1'){ showAdminAuth(); return; }}catch(e){} try{let a=JSON.parse(localStorage.getItem('falconTaskAdmin')||'null'); if(a&&a.admin){showAdmin(); return;}}catch(e){} try{localStorage.removeItem('falconTaskSession');}catch(e){} if(getPendingRef()){let e=document.getElementById('refCodeInput'); if(e)e.value=getPendingRef(); switchAuth('create');} })();
+</script>
+<script>
+/* ========== AGENT STORES ========== */
+const PAY_NUM=WA_DISPLAY; /* MoMo number buyers pay to - change if different */
+const GH=n=>'GH₵'+Number(n).toFixed(2);
+const sKey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20)||'shop';
+const storeLink=s=>location.origin+location.pathname+'?store='+s;
+async function getBundles(){ try{ let b=toArr(await getCloud('/bundles')); if(b.length) return b.filter(x=>x.active); }catch(e){} return allBundles().filter(x=>x.active); }
+const bPrice=(st,b)=>{ let p=Number(st.prices&&st.prices[b.id]); return p>=b.price?p:b.price; };
+
+async function renderMyStore(){
+  let u=fixUser(currentUser), box=document.getElementById('myStoreBox'); box.innerHTML='<p class="small">Loading...</p>';
+  let st=null; if(u.storeSlug){ try{ st=await getCloud('/stores/'+u.storeSlug); }catch(e){} }
+  if(!st){ box.innerHTML='<div class="card"><b>Create your store</b><input id="stName" placeholder="Store name e.g. Kofi Data Hub"><input id="stWa" placeholder="Your WhatsApp number (buyers contact you)"><button class="btn btn-green" onclick="createStore()">🏪 Create Store</button></div>'; return; }
+  let bs=await getBundles(), link=storeLink(st.slug);
+  let rows=bs.map(b=>'<div class="whiteRow"><div><span class="netBadge net-'+esc(b.net)+'">'+esc(b.net)+'</span> <b>'+esc(b.size)+'</b><br><small>Cost: '+GH(b.price)+'</small></div><input class="stPrice" style="width:90px" type="number" step="0.01" data-id="'+esc(b.id)+'" data-base="'+b.price+'" value="'+bPrice(st,b).toFixed(2)+'"></div>').join('');
+  box.innerHTML='<div class="card"><b>'+esc(st.name)+'</b><p class="small" style="user-select:all">'+esc(link)+'</p><button class="btn btn-green" onclick="copyStore(\''+st.slug+'\')">📋 Copy Link</button><button class="btn btn-wa" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(\'Buy cheap data here: '+link+'\'),\'_blank\')">Share on WhatsApp</button></div>'
+   +'<div class="card"><b>Your selling prices</b><p class="small">Profit = your price − cost. You can\'t go below cost.</p>'+rows+'<label class="small"><input type="checkbox" id="stActive" style="width:auto" '+(st.active?'checked':'')+'> Store open</label><button class="btn btn-green" onclick="saveStorePrices()">💾 Save Prices</button></div><div class="card"><b>My Sales</b><div id="stSales" class="small">Loading...</div></div>';
+  try{ let os=toArr(await getCloud('/storeOrders')).filter(o=>o.agent===currentUser).sort((a,b)=>b.t-a.t), earned=os.filter(o=>o.status==='SENT').reduce((s,o)=>s+o.profit,0);
+   document.getElementById('stSales').innerHTML='<b style="color:#F2B100">Earned: '+GH(earned)+'</b>'+(os.map(o=>'<div class="whiteRow"><div><b>'+esc(o.net)+' '+esc(o.size)+'</b> → '+esc(o.phone)+'<br><small>'+GH(o.price)+' • profit '+GH(o.profit)+' • <b>'+o.status+'</b></small></div></div>').join('')||'<p>No sales yet</p>'); }catch(e){}
+}
+async function createStore(){
+  let name=document.getElementById('stName').value.trim(), wa=document.getElementById('stWa').value.trim();
+  if(name.length<3) return alert('Enter store name'); let slug,tries=0;
+  do{ slug=sKey(name)+Math.floor(100+Math.random()*900); tries++; }while(tries<5 && await getCloud('/stores/'+slug).catch(()=>null));
+  try{ await putCloud('/stores/'+slug,{slug,agent:currentUser,name,wa,active:true,prices:{}}); }catch(e){ return alert('Network error, try again'); }
+  fixUser(currentUser).storeSlug=slug; await patchUser(currentUser); renderMyStore();
+}
+async function saveStorePrices(){
+  let u=fixUser(currentUser), prices={}, bad=false;
+  document.querySelectorAll('.stPrice').forEach(i=>{ let p=parseFloat(i.value), base=parseFloat(i.dataset.base); if(!(p>=base)) bad=true; else prices[i.dataset.id]=Math.round(p*100)/100; });
+  if(bad) return alert('Every price must be at least your cost price');
+  try{ await patchCloud('/stores/'+u.storeSlug,{prices,active:document.getElementById('stActive').checked}); alert('✅ Saved'); }catch(e){ alert('Network error'); }
+}
+function copyStore(s){ navigator.clipboard&&navigator.clipboard.writeText(storeLink(s)); toast&&toast('Link copied'); }
+
+/* ----- Public storefront (?store=slug) ----- */
+async function openStorefront(slug){
+  let o=document.createElement('div'); o.id='storeFront'; o.style.cssText='position:fixed;inset:0;z-index:500;background:#0E0D0B;overflow:auto;max-width:430px;margin:0 auto;padding:12px'; document.body.appendChild(o);
+  o.innerHTML='<p class="small">Loading store...</p>'; let st=null;
+  try{ st=await getCloud('/stores/'+safeKey(slug)); }catch(e){}
+  if(!st||!st.active){ o.innerHTML='<div class="card"><b>Store not available</b></div>'; return; }
+  let bs=(await getBundles()).map(b=>({...b,sell:bPrice(st,b)})); window._sf={st,bs};
+  let nets=[...new Set(bs.map(b=>b.net))];
+  o.innerHTML='<div class="cardDark"><b style="font-size:17px">🏪 '+esc(st.name)+'</b><p class="small">Pick a bundle, pay by MoMo, get your data.</p></div>'
+   +(nets.map(n=>'<div class="netHead">'+esc(n)+'</div><div class="bundleGrid">'+bs.filter(b=>b.net===n).map(b=>'<div class="bundleCard" onclick="sfBuy(\''+esc(b.id)+'\')"><b style="font-size:16px">'+esc(b.size)+'</b><br><small>Non-Expiry</small><br><b style="color:#F2B100">'+GH(b.sell)+'</b><br><button class="btn btn-green" style="padding:6px;font-size:12px">Buy →</button></div>').join('')+'</div>').join('')||'<p class="small">No bundles yet</p>')
+   +'<div id="sfForm"></div>';
+}
+function sfBuy(id){
+  let {bs}=window._sf, b=bs.find(x=>x.id===id); if(!b) return; window._sfB=b;
+  let f=document.getElementById('sfForm'); f.innerHTML='<div class="card" style="position:sticky;bottom:6px;border-color:#F2B100"><b>'+esc(b.net)+' '+esc(b.size)+' — '+GH(b.sell)+'</b><p class="small">1. Send <b>'+GH(b.sell)+'</b> by MoMo to <b>'+esc(PAY_NUM)+'</b><br>2. Fill in below. Data is sent after payment is confirmed.</p><input id="sfPhone" type="tel" placeholder="Phone to receive data e.g. 0501234567"><input id="sfName" placeholder="Your name"><input id="sfRef" placeholder="MoMo transaction ID"><button class="btn btn-green" id="sfBtn" onclick="sfSubmit()">✅ I have paid</button></div>';
+  f.scrollIntoView({behavior:'smooth'});
+}
+async function sfSubmit(){
+  let b=window._sfB, st=window._sf.st, phone=sfPhone.value.trim(), name=sfName.value.trim(), ref=sfRef.value.trim();
+  if(!/^0\d{9}$/.test(phone)) return alert('Enter a valid 10-digit phone number'); if(!name) return alert('Enter your name'); if(ref.length<6) return alert('Enter the MoMo transaction ID');
+  sfBtn.disabled=true; let o={id:'S'+Date.now(),t:Date.now(),slug:st.slug,agent:st.agent,bundleId:b.id,net:b.net,size:b.size,base:b.price,price:b.sell,profit:Math.round((b.sell-b.price)*100)/100,phone,buyer:name,momoRef:ref,status:'AWAITING_PAYMENT',time:new Date().toLocaleString()};
+  try{ await putCloud('/storeOrders/'+o.id,o); }catch(e){ sfBtn.disabled=false; return alert('Network error, try again'); }
+  notifyTelegram('🏪 <b>Store Order</b>\n'+esc(st.name)+'\n'+esc(b.net)+' '+esc(b.size)+' → '+esc(phone)+'\nPaid: '+GH(b.sell)+'\nRef: '+esc(ref));
+  document.getElementById('sfForm').innerHTML='<div class="card"><b>✅ Order received</b><p class="small">Order '+o.id+'. We will send your data once payment is confirmed.</p>'+(st.wa?'<button class="btn btn-wa" onclick="window.open(\'https://wa.me/'+String(st.wa).replace(/\D/g,'').replace(/^0/,'233')+'\',\'_blank\')">💬 Chat with seller</button>':'')+'</div>';
+}
+
+/* ----- Admin: confirm store orders ----- */
+async function loadStoreOrders(){
+  let box=document.getElementById('adminStoreOrders'); if(!box) return; box.innerHTML='Loading...';
+  try{ let os=toArr(await getCloud('/storeOrders')).sort((a,b)=>b.t-a.t).slice(0,60);
+   box.innerHTML=os.map(o=>'<div class="whiteRow"><div><b>'+esc(o.net)+' '+esc(o.size)+'</b> → '+esc(o.phone)+'<br><small>Store: '+esc(o.slug)+' • Should pay '+GH(o.price)+' • Ref '+esc(o.momoRef)+'<br>Agent profit '+GH(o.profit)+' • <b>'+o.status+'</b></small></div>'+(o.status==='AWAITING_PAYMENT'?'<div><button class="btn2" onclick="storeOrderAct(\''+o.id+'\',1)">✅</button><button class="btn2" onclick="storeOrderAct(\''+o.id+'\',0)">❌</button></div>':'')+'</div>').join('')||'No store orders'; }catch(e){ box.innerHTML='Network error'; }
+}
+async function storeOrderAct(id,ok){
+  let o=await getCloud('/storeOrders/'+id); if(!o||o.status!=='AWAITING_PAYMENT') return alert('Already handled');
+  if(!confirm(ok?'Payment of '+GH(o.price)+' received (ref '+o.momoRef+') and data sent?':'Reject this order?')) return;
+  o.status=ok?'SENT':'REJECTED'; await putCloud('/storeOrders/'+id,o);
+  if(ok&&o.profit>0){ try{ let su=await getCloud('/users/'+safeKey(o.agent)); if(su) DB.users[o.agent]=su; let u=fixUser(o.agent); u.balance=Math.round((u.balance+o.profit)*100)/100; await patchUser(o.agent); notifyTelegram('💰 Store profit '+GH(o.profit)+' → '+esc(o.agent)); }catch(e){ alert('Order marked but crediting failed - credit '+o.agent+' '+GH(o.profit)+' manually'); } }
+  loadStoreOrders();
+}
+(function(){ const s=switchAdminTab; window.switchAdminTab=function(t){ s(t); if(t==='data') loadStoreOrders(); }; })();
+(function(){ try{ let s=new URL(location.href).searchParams.get('store'); if(s) openStorefront(s); }catch(e){} })();
 </script>
 </body></html>
