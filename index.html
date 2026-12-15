@@ -276,6 +276,23 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
 
 /* ===== HIDE FAST LIVE BAR ===== */
 .syncBar{display:none!important}
+
+/* ===== CENTERED AUTH ===== */
+#auth.wrap{min-height:calc(100vh - 70px);display:flex;flex-direction:column;justify-content:center;padding-top:8px;padding-bottom:24px}
+#auth .card{margin-top:4px}
+/* ===== REWARD RING ON BALANCE ===== */
+.balRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.balLeft{flex:1;min-width:0}
+.rewardRingWrap{flex-shrink:0;width:72px;text-align:center;cursor:pointer}
+.rewardRing{position:relative;width:64px;height:64px;margin:0 auto}
+.rewardRing svg{width:64px;height:64px;transform:rotate(-90deg)}
+.rewardRing .bg{fill:none;stroke:#FFE9A8;stroke-width:6}
+.rewardRing .fg{fill:none;stroke:#F2B100;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.rewardRing .ringLabel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:none}
+.rewardRing .ringLabel b{font-size:13px;color:#8A6100;line-height:1}
+.rewardRing .ringLabel small{font-size:8px;color:#6B5A2A;font-weight:800;margin-top:1px}
+.rewardRingCap{font-size:9px;font-weight:800;color:#8A6100;margin-top:3px;line-height:1.15}
+#rewardExpand{margin-top:8px}
 </style></head>
 <body>
 
@@ -306,8 +323,34 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
 <div class="catBar" id="mainCatBar"><button class="catPill active" id="cat-Home" onclick="setHomeCat('Home')">🏠 Home</button><button class="catPill" id="cat-Tasks" onclick="setHomeCat('Tasks')">📋 Tasks</button><button class="catPill" id="cat-Data" onclick="setHomeCat('Data')">📶 Data</button><button class="catPill" id="cat-Wallet" onclick="setHomeCat('Wallet')">💰 Wallet</button><button class="catPill" id="cat-Savings" onclick="setHomeCat('Savings')">💰 Savings</button><button class="catPill" id="cat-Referral" onclick="setHomeCat('Referral')">🎁 Referral</button></div>
 
 <div id="page-home">
-<div class="card" id="balanceCard" style="background:linear-gradient(135deg,#1C1916,#1C1916);border-color:rgba(242,177,0,.25)"><small style="color:#A39A8C">Account Balance</small><br><b class="bal">GH₵ <span id="bal">0.00</span></b><br><small style="color:#A39A8C">🎁 Referral: GH₵ <span id="refEarnTop">0.00</span> • <span id="refCountTop">0</span> • Min GH₵10</small><br><small style="color:#A39A8C">✅ Done: <b id="tasksDoneTop">0</b> • 📋 Available: <b id="tasksAvailTop">0</b> • 📶 Data: <b id="dataOrdersTop">0</b></small><button class="btn" style="margin-top:7px" onclick="showPage('wallet')">💰 Deposit / Withdraw →</button></div>
-<div class="card" id="rewardsCard"><b>🏆 Data Rewards</b><div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span class="small">Your reward points</span><b class="bal"><span id="rewardPoints">0</span> / 100</b></div><div class="countBox"><span id="rewardProgress">0</span>% to your FREE 1GB bundle</div><p class="small">Earn 10 points whenever your data order is marked as sent. Redeem 100 points for a 1GB bundle.</p><input id="rewardPhone" placeholder="Phone number to receive free 1GB" inputmode="tel"><select id="rewardNetwork"><option>MTN</option><option>Telecel</option><option>AirtelTigo</option></select><button class="btn btn-green" onclick="redeemDataPoints()">🎁 Redeem 100 Points for 1GB</button><div id="rewardStatus" class="small"></div></div>
+<div class="card" id="balanceCard" style="background:linear-gradient(135deg,#1C1916,#1C1916);border-color:rgba(242,177,0,.25)">
+<div class="balRow">
+  <div class="balLeft">
+    <small style="color:#A39A8C">Account Balance</small><br>
+    <b class="bal">GH₵ <span id="bal">0.00</span></b><br>
+    <small style="color:#A39A8C">🎁 Referral: GH₵ <span id="refEarnTop">0.00</span> • <span id="refCountTop">0</span> • Min GH₵10</small><br>
+    <small style="color:#A39A8C">✅ Done: <b id="tasksDoneTop">0</b> • 📋 Available: <b id="tasksAvailTop">0</b> • 📶 Data: <b id="dataOrdersTop">0</b></small>
+  </div>
+  <div class="rewardRingWrap" onclick="toggleRewardExpand()" title="Data Rewards">
+    <div class="rewardRing">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="bg" cx="32" cy="32" r="26"></circle>
+        <circle class="fg" id="rewardRingFg" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+      </svg>
+      <div class="ringLabel"><b id="rewardPoints">0</b><small>/100</small></div>
+    </div>
+    <div class="rewardRingCap">🏆 <span id="rewardProgress">0</span>% to 1GB</div>
+  </div>
+</div>
+<button class="btn" style="margin-top:7px" onclick="showPage('wallet')">💰 Deposit / Withdraw →</button>
+<div id="rewardExpand" class="hidden">
+  <p class="small" style="margin:6px 0 4px">Earn 10 pts when data is sent. Redeem 100 pts for free 1GB.</p>
+  <input id="rewardPhone" placeholder="Phone number to receive free 1GB" inputmode="tel">
+  <select id="rewardNetwork"><option>MTN</option><option>Telecel</option><option>AirtelTigo</option></select>
+  <button class="btn btn-green" onclick="redeemDataPoints()">🎁 Redeem 100 Points for 1GB</button>
+  <div id="rewardStatus" class="small"></div>
+</div>
+</div>
 
 <div class="homeGrid">
 <div class="homeCard h-tasks" onclick="showPage('tasks')"><div><div class="homeIcon">📋</div><b>Tasks</b><br><small>Do tasks & earn</small></div><span style="font-weight:900;font-size:12px">→</span></div>
@@ -482,7 +525,14 @@ function showPage(p,fromPop){closeMenu(); ['home','tasks','referral','wallet','s
 function goBack(){ try{ if(history.state&&history.state.p){ history.back(); return; } }catch(e){} showPage('home',true); }
 window.addEventListener('popstate',function(e){ let m=document.getElementById('main'); if(!currentUser||!m||m.classList.contains('hidden')) return; closeMenu(); showPage((e.state&&e.state.p)||'home',true); });
 function updateUI(){let u=fixUser(currentUser); if(!u)return; document.getElementById('bal').innerText=(u.balance||0).toFixed(2); let wb=document.getElementById('walletBal'); if(wb) wb.innerText=(u.balance||0).toFixed(2); document.getElementById('refEarnTop').innerText=(u.refEarned||0).toFixed(2); document.getElementById('refCountTop').innerText=u.refCount||0; document.getElementById('tasksDoneTop').innerText=allCompletions().filter(c=>norm(c.user)===norm(currentUser)&&c.status==='APPROVED').length; let apCount=allTasks().filter(t=>t.status==='APPROVED').length; document.getElementById('tasksAvailTop').innerText=apCount; let hc=document.getElementById('homeTasksCount'); if(hc) hc.innerText=apCount+' Available'; document.getElementById('dataOrdersTop').innerText=allDataOrders().filter(o=>norm(o.user)===norm(currentUser)).length; document.getElementById('myWd').innerHTML=(u.wd||[]).length?u.wd.map(w=>'<div class="whiteRow"><span>GH₵'+w.amt+' - <b>'+w.status+'</b></span></div>').join(''):'No withdrawals'; renderHomePlans(); renderRewardUI(); updateRefUI();}
-function renderRewardUI(){let u=fixUser(currentUser);let p=Math.max(0,Number(u.rewardPoints)||0);let el=document.getElementById('rewardPoints');if(el)el.innerText=p;let pr=document.getElementById('rewardProgress');if(pr)pr.innerText=Math.min(100,p)+'%';}
+function renderRewardUI(){
+  let u=fixUser(currentUser);let p=Math.max(0,Number(u.rewardPoints)||0);let pct=Math.min(100,p);
+  let el=document.getElementById('rewardPoints');if(el)el.innerText=p;
+  let pr=document.getElementById('rewardProgress');if(pr)pr.innerText=pct;
+  let ring=document.getElementById('rewardRingFg');
+  if(ring){ let c=2*Math.PI*26; ring.style.strokeDasharray=String(c); ring.style.strokeDashoffset=String(c*(1-pct/100)); }
+}
+function toggleRewardExpand(){ let b=document.getElementById('rewardExpand'); if(b) b.classList.toggle('hidden'); }
 async function redeemDataPoints(){
  let u=fixUser(currentUser), phone=(document.getElementById('rewardPhone').value||'').trim(), net=document.getElementById('rewardNetwork').value;
  if(Number(u.rewardPoints||0)<100)return alert('You need 100 points to redeem a free 1GB bundle.');
@@ -581,7 +631,7 @@ function growthViz(s,withdrawn){
 }
 function renderPlans(){
   let box=document.getElementById('plansList'); if(box)box.innerHTML='<p class="small">Add money whenever you like. Every deposit starts its own 30-day countdown and earns weekly compound interest under the displayed terms.</p>';
-  let mine=allSavings().filter(s=>norm(s.user)===norm(currentUser));
+  let mine=allSavings().filter(s=>norm(s.user)===norm(currentUser)&&!s.deleted&&!s.cancelled);
   let total=mine.filter(s=>!s.withdrawn).reduce((a,s)=>a+(Number(s.balance)||Number(s.amount)||0),0);
   let target=document.getElementById('mySavings');
   if(target)target.innerHTML='<div class="card"><b>Total savings balance: GH₵'+total.toFixed(2)+'</b></div>'+(mine.length?mine.map(s=>{
@@ -660,23 +710,25 @@ function parseActivityTime(t){
 }
 async function adminCancelSavings(id){
   let s=allSavings().find(x=>x.id===id); if(!s) return alert('Savings not found');
-  if(s.withdrawn || s.cancelled) return alert('This savings is already closed');
+  if(s.deleted) return alert('Already removed');
   let bal=Math.round((Number(s.balance)||Number(s.amount)||0)*100)/100;
-  if(!confirm('Cancel savings for '+s.user+' and refund GH₵'+bal.toFixed(2)+' to their wallet?')) return;
+  if(s.withdrawn || s.cancelled) bal=0;
+  if(!confirm('Cancel & remove this savings for '+s.user+(bal?(' and refund GH₵'+bal.toFixed(2)+' to wallet?'):'?'))) return;
   await syncBal(s.user);
   let u=fixUser(s.user);
-  u.balance=Math.round(((Number(u.balance)||0)+bal)*100)/100;
-  s.cancelled=true; s.withdrawn=true; s.active=false; s.cancelledBy='ADMIN'; s.cancelledAt=Date.now(); s.withdrawnAt=Date.now(); s.withdrawnAmount=bal;
-  // mirror on user list if present
-  toArr(u.savings).forEach(x=>{ if(x&&x.id===id){ Object.assign(x,{cancelled:true,withdrawn:true,active:false,cancelledBy:'ADMIN',cancelledAt:s.cancelledAt,withdrawnAt:s.withdrawnAt,withdrawnAmount:bal}); }});
+  if(bal>0) u.balance=Math.round(((Number(u.balance)||0)+bal)*100)/100;
+  // Fully remove from all lists so it disappears on the user page
+  DB.savings = toArr(DB.savings).filter(x=>x && x.id!==id);
+  u.savings = toArr(u.savings).filter(x=>x && x.id!==id);
   if(DB.savingsByUser && DB.savingsByUser[s.user]){
-    toArr(DB.savingsByUser[s.user]).forEach(x=>{ if(x&&x.id===id){ Object.assign(x,{cancelled:true,withdrawn:true,active:false,cancelledBy:'ADMIN',cancelledAt:s.cancelledAt,withdrawnAt:s.withdrawnAt,withdrawnAmount:bal}); }});
+    DB.savingsByUser[s.user] = toArr(DB.savingsByUser[s.user]).filter(x=>x && x.id!==id);
   }
+  s.deleted=true; s.cancelled=true; s.withdrawn=true; s.active=false; s.cancelledBy='ADMIN'; s.cancelledAt=Date.now();
   saveLocal();
   await patchUser(s.user);
-  await patchListItem('savings',s);
-  notifyTelegram('🛑 <b>Savings Cancelled by Admin</b>\nUser: '+esc(s.user)+'\nRefunded: GH₵'+bal.toFixed(2));
-  toast('Savings cancelled & refunded');
+  try{ await cloudFetch('/savings/'+safeKey(id), {method:'DELETE'}); }catch(e){}
+  notifyTelegram('🛑 <b>Savings Removed by Admin</b>\nUser: '+esc(s.user)+'\nRefunded: GH₵'+bal.toFixed(2));
+  toast('Savings removed from user page');
   renderAdmin();
   if(norm(currentUser)===norm(s.user)){ updateUI(); renderPlans(); }
 }
