@@ -28,7 +28,8 @@ body{padding-bottom:20px}
 .homeCard:active{transform:scale(.97)}
 .homeCard b{font-size:13px;line-height:1.15}
 .homeCard small{font-size:10px;opacity:.85;line-height:1.25}
-.homeIcon{font-size:18px;width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.homeIcon{font-size:0;width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,rgba(242,177,0,.22),rgba(242,177,0,.08));display:flex;align-items:center;justify-content:center;margin-bottom:6px;border:1px solid rgba(242,177,0,.35);box-shadow:0 2px 8px rgba(242,177,0,.15)}
+.homeIcon svg{width:20px;height:20px;stroke:#F2B100;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .h-tasks{background:linear-gradient(135deg,#1C1916,#1C1916);color:#F2B100;border-color:rgba(242,177,0,.3)}
 .h-data{background:#1C1916;color:#F4EFE6;border-color:rgba(242,177,0,.22)}
 .h-wallet{background:#1C1916;color:#F4EFE6;border-color:rgba(242,177,0,.22)}
@@ -232,7 +233,8 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
 .bal{color:#8A6100!important;text-shadow:none!important}
 .taskPrice,.countBox,.saveBadge,.plusBtn{background:#FFF3CC!important;color:#5A4300!important;border-color:rgba(242,177,0,.5)!important}
 .homeCard.h-tasks,.homeCard.h-data,.homeCard.h-wallet,.homeCard.h-save,.homeCard.h-ref,.homeCard.h-help{background:#FFF9E6!important;color:#1F1600!important;border-color:rgba(242,177,0,.4)!important;box-shadow:0 2px 8px rgba(0,0,0,.05)!important}
-.homeIcon{background:rgba(242,177,0,.3)!important}
+.homeIcon{background:linear-gradient(145deg,rgba(242,177,0,.28),rgba(242,177,0,.12))!important;border:1px solid rgba(242,177,0,.4)!important}
+.homeIcon svg{stroke:#8A6100!important}
 .sdItem{background:rgba(242,177,0,.08)!important}
 .netTile{background:#F6F6F6!important;color:#1F1600!important;border-color:#ECECEC!important}
 .netTile[data-datacat="MTN"]{background:#FFFBE8!important}
@@ -278,8 +280,26 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
 .syncBar{display:none!important}
 
 /* ===== CENTERED AUTH ===== */
-#auth.wrap{min-height:calc(100vh - 70px);display:flex;flex-direction:column;justify-content:center;padding-top:8px;padding-bottom:24px}
-#auth .card{margin-top:4px}
+#auth.wrap{min-height:calc(100vh - 70px);display:flex;flex-direction:column;justify-content:center;padding-top:8px;padding-bottom:24px;position:relative;overflow:hidden}
+#auth .card{margin-top:4px;position:relative;z-index:2}
+#auth .tabs,#auth .warn,#auth .pillTitle,#auth .subText,#auth #syncStatus{position:relative;z-index:2}
+/* Large transparent Falcon watermark behind login/create */
+.authBgLogo{
+  position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);
+  width:min(96vw,400px);height:min(96vw,400px);
+  opacity:0.22;pointer-events:none;z-index:0;
+  filter:drop-shadow(0 0 36px rgba(242,177,0,.45));
+}
+.authBgLogo svg{width:100%;height:100%;display:block}
+/* Modern home icons */
+.homeIcon{
+  font-size:0;width:36px;height:36px;border-radius:12px;
+  background:linear-gradient(145deg,rgba(242,177,0,.22),rgba(242,177,0,.08));
+  display:flex;align-items:center;justify-content:center;margin-bottom:6px;
+  border:1px solid rgba(242,177,0,.35);box-shadow:0 2px 8px rgba(242,177,0,.15);
+}
+.homeIcon svg{width:20px;height:20px;stroke:#F2B100;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.homeCard b{font-size:13px}
 /* ===== REWARD RING ON BALANCE ===== */
 .balRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .balLeft{flex:1;min-width:0}
@@ -311,10 +331,25 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
 
 <button class="waFloat" id="waFloat" aria-label="Chat Customer Service on WhatsApp" title="Chat on WhatsApp - drag me anywhere"><svg viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm0 18.15a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24s8.24 3.7 8.24 8.24-3.7 8.24-8.24 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.23-.16-.48-.29z"/></svg><span class="waBadge"></span></button><div class="waTip" id="waTip">💬 Need help? Chat us</div>
 
-<div id="auth" class="wrap"><div id="syncStatus" class="syncBar"><span class="liveDot"></span><span id="syncTxt">FAST - Connecting...</span></div>
+<div id="auth" class="wrap">
+<div class="authBgLogo" aria-hidden="true">
+  <svg viewBox="0 0 48 48">
+    <defs>
+      <linearGradient id="lgAuthBg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#F2B100"/>
+        <stop offset="1" stop-color="#C98F00"/>
+      </linearGradient>
+    </defs>
+    <path d="M24 3 43 14v20L24 45 5 34V14z" fill="rgba(242,177,0,.28)" stroke="url(#lgAuthBg)" stroke-width="1.8"/>
+    <path d="M11 29 24 9l13 20-13-6z" fill="url(#lgAuthBg)"/>
+    <path d="M24 25v13" stroke="url(#lgAuthBg)" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="24" cy="9" r="2.2" fill="#fff"/>
+  </svg>
+</div>
+<div id="syncStatus" class="syncBar"><span class="liveDot"></span><span id="syncTxt">FAST - Connecting...</span></div>
 <div class="pillTitle hidden">Falcon Tasks</div><p class="subText hidden">Do tasks, buy data, save money. Your account dey save instantly — no go loss again.</p>
 <div class="tabs"><button id="tabLogin" class="tabBtn active" onclick="switchAuth('login')">Login</button><button id="tabCreate" class="tabBtn" onclick="switchAuth('create')">Create Account</button></div>
-<div class="card"><div id="loginForm"><input id="loginId" placeholder="Gmail or Phone Number"><input id="loginPass" type="password" placeholder="Password"><button class="btn btn-green" id="loginBtn" onclick="doLogin()">Login →</button><button class="btn2" onclick="tryAutoLogin()">🔄 I get account but e say no account — Tap to Recover</button></div>
+<div class="card"><div id="loginForm"><input id="loginId" placeholder="Gmail or Phone Number"><input id="loginPass" type="password" placeholder="Password"><button class="btn btn-green" id="loginBtn" onclick="doLogin()">Login →</button><button class="btn2" onclick="tryAutoLogin()">🔄 I get account but e say no account — Tap to Recover</button><button class="btn2" onclick="previewHomeUI()" style="margin-top:6px">👀 Preview Home (see new icons)</button></div>
 <div id="createForm" class="hidden"><input id="newName" placeholder="Full Name"><input id="newId" placeholder="Gmail or Phone Number"><input id="newPass" type="password" placeholder="Password (min 6)"><input id="newPass2" type="password" placeholder="Confirm Password"><input id="refCodeInput" placeholder="Referral Code (optional)"><div id="refShow" class="small" style="color:#F2B100;font-weight:800"></div><button class="btn" id="createBtn" onclick="doCreate()">✨ Create Account →</button><div id="createStatus" class="small"></div></div><div id="authMsg" style="font-weight:800;margin-top:6px;color:#F4EFE6"></div></div>
 <div class="warn"><b>⚠️ Fake Deposit = Reverse + Suspension.</b></div></div>
 
@@ -356,13 +391,13 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
 </div>
 
 <div class="homeGrid">
-<div class="homeCard h-tasks" onclick="showPage('tasks')"><div><div class="homeIcon">📋</div><b>Tasks</b><br><small>Do tasks & earn</small></div><span style="font-weight:900;font-size:12px">→</span></div>
-<div class="homeCard h-data" onclick="showPage('data')"><div><div class="homeIcon">📶</div><b>Buy Data</b><br><small>MTN • Telecel • AT</small></div><span style="font-weight:900;font-size:12px">→</span></div>
-<div class="homeCard h-data" onclick="showPage('checker')"><div><div class="homeIcon">🎓</div><b>Results Checker</b><br><small>WASSCE • BECE</small></div><span style="font-weight:900;font-size:12px">→</span></div>
-<div class="homeCard h-wallet" onclick="showPage('wallet')"><div><div class="homeIcon">💰</div><b>Wallet</b><br><small>Deposit & Withdraw</small></div><span style="font-weight:900;font-size:12px">→</span></div>
-<div class="homeCard h-save" onclick="showPage('savings')"><div><div class="homeIcon">💰</div><b>Savings</b><br><small>Grow small small</small></div><span style="font-weight:900;font-size:12px">→</span></div>
-<div class="homeCard h-ref" onclick="showPage('referral')"><div><div class="homeIcon">🎁</div><b>Referral</b><br><small>Earn GH₵0.50</small></div><span style="font-weight:900;font-size:12px">→</span></div>
-<div class="homeCard h-help" onclick="openWhatsApp('Hello Falcon Task, I need help')"><div><div class="homeIcon">💬</div><b>Help</b><br><small>0547065660</small></div><span style="font-weight:900;font-size:12px">→</span></div>
+<div class="homeCard h-tasks" onclick="showPage('tasks')"><div><div class="homeIcon"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4"/><path d="M9 17h6"/></svg></div><b>Tasks</b><br><small>Do tasks & earn</small></div><span style="font-weight:900;font-size:12px">→</span></div>
+<div class="homeCard h-data" onclick="showPage('data')"><div><div class="homeIcon"><svg viewBox="0 0 24 24"><path d="M5 19h2v-6H5zM11 19h2V9h-2zM17 19h2V5h-2z"/><path d="M3 5a16 16 0 0 1 18 0"/><path d="M6.5 8.5a10 10 0 0 1 11 0"/></svg></div><b>Buy Data</b><br><small>MTN • Telecel • AT</small></div><span style="font-weight:900;font-size:12px">→</span></div>
+<div class="homeCard h-data" onclick="showPage('checker')"><div><div class="homeIcon"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 4.4 4.8.7-3.5 3.4.8 4.8L12 14.3 7.7 16.3l.8-4.8L5 8.1l4.8-.7z"/><path d="M8 19h8"/><path d="M10 21h4"/></svg></div><b>Results Checker</b><br><small>WASSCE • BECE</small></div><span style="font-weight:900;font-size:12px">→</span></div>
+<div class="homeCard h-wallet" onclick="showPage('wallet')"><div><div class="homeIcon"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2.5"/><path d="M2 10h20"/><circle cx="16.5" cy="15" r="1.5"/><path d="M6 6V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/></svg></div><b>Wallet</b><br><small>Deposit & Withdraw</small></div><span style="font-weight:900;font-size:12px">→</span></div>
+<div class="homeCard h-save" onclick="showPage('savings')"><div><div class="homeIcon"><svg viewBox="0 0 24 24"><path d="M12 3v3"/><path d="M8 21h8"/><path d="M7 10a5 5 0 0 1 10 0c0 4-2.5 6-5 8-2.5-2-5-4-5-8z"/><path d="M12 13v3"/><circle cx="12" cy="10" r="1.2"/></svg></div><b>Savings</b><br><small>Grow small small</small></div><span style="font-weight:900;font-size:12px">→</span></div>
+<div class="homeCard h-ref" onclick="showPage('referral')"><div><div class="homeIcon"><svg viewBox="0 0 24 24"><path d="M12 8v13"/><path d="M5 12h14v9H5z"/><path d="M12 8c-2.5-4-6-3-5 1 1 1.5 5 2 5 2s4-.5 5-2c1-4-2.5-5-5-1z"/></svg></div><b>Referral</b><br><small>Earn GH₵0.50</small></div><span style="font-weight:900;font-size:12px">→</span></div>
+<div class="homeCard h-help" onclick="openWhatsApp('Hello Falcon Task, I need help')"><div><div class="homeIcon"><svg viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.2 7.6L4 21l1.4-4.6A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 11.5h7"/><path d="M8.5 14.5h4.5"/></svg></div><b>Help</b><br><small>0547065660</small></div><span style="font-weight:900;font-size:12px">→</span></div>
 </div>
 <span id="homeTasksCount" class="hidden"></span>
 <div id="homePlans" class="hidden"></div>
@@ -488,6 +523,15 @@ function linkify(s){
 function tapLogo(){ logoTaps++; if(logoTimer) clearTimeout(logoTimer); logoTimer=setTimeout(function(){logoTaps=0;},3000); if(logoTaps>=5){ logoTaps=0; showAdminAuth(); } }
 function showAdminAuth(){ document.getElementById('auth').classList.add('hidden'); document.getElementById('main').classList.add('hidden'); document.getElementById('adminAuth').classList.remove('hidden'); document.getElementById('topMenuBtn').style.display='none'; }
 function goAuth(){ document.getElementById('adminAuth').classList.add('hidden'); document.getElementById('main').classList.add('hidden'); document.getElementById('adminMain').classList.add('hidden'); document.getElementById('auth').classList.remove('hidden'); document.getElementById('topMenuBtn').style.display='none'; }
+function previewHomeUI(){
+  // Temporary demo user so you can see the new home icons without full login
+  if(!DB.users['preview@falcon']){
+    DB.users['preview@falcon']={name:'Preview User',id:'preview@falcon',pass:'preview',balance:25.5,refEarned:1.5,refCount:3,referredBy:'',deposits:[],wd:[],savings:[],dataOrders:[],suspended:false,rewardPoints:40};
+  }
+  currentUser='preview@falcon';
+  showMain();
+  toast('Preview mode — new icons on Home');
+}
 function setHomeCat(p){ document.querySelectorAll('#main .catBar .catPill').forEach(e=>e.classList.remove('active')); let el=document.getElementById('cat-'+p); if(el) el.classList.add('active'); if(p==='Home') showPage('home'); if(p==='Tasks') showPage('tasks'); if(p==='Data') showPage('data'); if(p==='Wallet') showPage('wallet'); if(p==='Savings') showPage('savings'); if(p==='Referral') showPage('referral'); }
 function openImgViewer(src){ if(!src) return; document.getElementById('viewerImg').src=src; document.getElementById('imgViewer').classList.add('show'); }
 function closeImgViewer(){ document.getElementById('imgViewer').classList.remove('show'); }
