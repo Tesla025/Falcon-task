@@ -4,7 +4,7 @@
 <script>/* Falcon warm-dark theme is the default and only theme. */</script>
 <style>
 *{box-sizing:border-box;max-width:100%;-webkit-tap-highlight-color:transparent}
-:root{--dark:#0E0D0B;--dark2:#1C1916;--lime:#F2B100;--mint:#1C1916;--mint2:#1C1916;--wa:#25D366;--neon:#F2B100;--glow:0 2px 10px rgba(242,177,0,.16);--txt:#F4EFE6;--sub:#A39A8C;--accent:#F2B100;--danger:#E85D4C}
+:root{--dark:#0E0D0B;--dark2:#1C1916;--lime:#FFD000;--mint:#1C1916;--mint2:#1C1916;--wa:#25D366;--neon:#FFD000;--glow:0 0 16px rgba(255,208,0,.9),0 0 32px rgba(255,200,0,.5),0 4px 12px rgba(255,180,0,.4);--txt:#F4EFE6;--sub:#A39A8C;--accent:#FFD000;--danger:#E85D4C}
 html,body{width:100%;max-width:430px;margin:0 auto;overflow-x:hidden;background:var(--dark);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;color:#F4EFE6}
 body{padding-bottom:20px}
 .wrap{width:100%;max-width:430px;margin:0 auto;padding:10px 12px}
@@ -40,8 +40,9 @@ body{padding-bottom:20px}
 .cardDark{background:var(--dark2);border:1px solid rgba(242,177,0,.2);color:#F4EFE6;border-radius:16px;padding:11px;margin:7px 0}
 input,select,textarea{width:100%;padding:10px;border-radius:11px;border:1px solid rgba(242,177,0,.25);margin:4px 0;font-size:13px;background:#1C1916;color:#F4EFE6}
 input::placeholder,textarea::placeholder{color:#A39A8C}
-.btn{width:100%;background:#111;color:#F2B100;border:1px solid rgba(242,177,0,.3);padding:11px;border-radius:12px;font-weight:900;cursor:pointer;margin:4px 0;font-size:13px}.btn:active{transform:scale(.97)}
-.btn-green{background:var(--lime)!important;color:#0E0D0B!important;box-shadow:var(--glow);border:none!important}
+.btn{width:100%;background:#111;color:#FFD000;border:1px solid rgba(255,208,0,.45);padding:11px;border-radius:12px;font-weight:900;cursor:pointer;margin:4px 0;font-size:13px;box-shadow:0 0 10px rgba(255,208,0,.25)}.btn:active{transform:scale(.97)}
+.btn-green{background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100)!important;color:#1A1200!important;box-shadow:0 0 18px rgba(255,208,0,.95),0 0 36px rgba(255,200,0,.55),0 4px 14px rgba(255,180,0,.4)!important;border:none!important;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.signBtn{background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100)!important;color:#1A1200!important;box-shadow:0 0 16px rgba(255,208,0,.9),0 0 28px rgba(255,200,0,.5)!important;border:none!important}
 .btn-wa{background:var(--wa)!important;color:#063B1D!important;box-shadow:0 0 14px rgba(37,211,102,.55)!important;border:none!important}
 .btn-red{background:#E85D4C!important;color:#fff!important;border:none!important}
 .btn2{background:#1C1916;border:1px solid rgba(242,177,0,.25);padding:8px;border-radius:11px;font-weight:800;cursor:pointer;color:#A39A8C;font-size:11px}
@@ -185,7 +186,12 @@ html,body{background:#0E0D0B!important;color:#F4EFE6!important}
 input,select,textarea{background:#1C1916!important;color:#F4EFE6!important;border-color:rgba(242,177,0,.28)!important}
 input::placeholder,textarea::placeholder{color:#A39A8C!important}
 .small,.subText,.taskDesc,.sdUser small{color:#A39A8C!important}
-button.btn-green,.signBtn,.catPill.active,.tabBtn.active{background:#F2B100!important;color:#0E0D0B!important;box-shadow:none!important}
+button.btn-green,.signBtn,.catPill.active,.tabBtn.active{
+  background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100)!important;
+  color:#1A1200!important;
+  box-shadow:0 0 18px rgba(255,208,0,.95),0 0 36px rgba(255,200,0,.55),0 4px 14px rgba(255,180,0,.4)!important;
+  border:none!important;
+}
 .btn,.btn2,.themeBtn,.menuBtn,.backBtn,.catPill,.tabBtn,.walletTab{color:#F2B100;border-color:rgba(242,177,0,.35)}
 .taskTitle,.bal,.logoText,.fText b,.sdItem em{color:#F2B100}
 .btn-red,.warn{border-color:#E85D4C}
@@ -228,7 +234,12 @@ input::placeholder,textarea::placeholder{color:#8A7A4A!important}
 .btn{background:#FFF3CC!important}
 .btn-red{background:#E85D4C!important;color:#fff!important}
 .btn-wa{background:#25D366!important;color:#063B1D!important;border:none!important;box-shadow:0 0 14px rgba(37,211,102,.55)!important}
-button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{background:#F2B100!important;color:#1F1600!important;border-color:#F2B100!important}
+button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
+  background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100)!important;
+  color:#1A1200!important;
+  border-color:#FFD000!important;
+  box-shadow:0 0 18px rgba(255,208,0,.9),0 0 32px rgba(255,200,0,.5),0 4px 12px rgba(255,180,0,.35)!important;
+}
 .taskTitle,.fText b,.sdItem em{color:#1F1600!important}
 .bal{color:#8A6100!important;text-shadow:none!important}
 .taskPrice,.countBox,.saveBadge,.plusBtn{background:#FFF3CC!important;color:#5A4300!important;border-color:rgba(242,177,0,.5)!important}
@@ -264,7 +275,7 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
 .sideOverlay{background:rgba(31,22,0,.45)}
 
 /* ===== SUBMIT TASK + SAVINGS GROWTH ===== */
-.submitTaskBtn{background:#F2B100!important;color:#1F1600!important;border:1px solid #F2B100!important;font-weight:900!important;min-height:40px;font-size:12px!important;box-shadow:0 0 10px rgba(242,177,0,.4)}
+.submitTaskBtn{background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100)!important;color:#1A1200!important;border:1px solid #FFD000!important;font-weight:900!important;min-height:40px;font-size:12px!important;box-shadow:0 0 16px rgba(255,208,0,.9),0 0 28px rgba(255,200,0,.5)!important}
 .gv{margin:10px 0 8px;padding:10px;border-radius:14px;background:#FFF9E6;border:1px solid rgba(242,177,0,.35)}
 .gvTop{display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;color:#1F1600}
 .gvTrack{height:8px;border-radius:999px;background:#FFE9A8;overflow:hidden;margin:8px 0}
@@ -287,8 +298,8 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
 .authBgLogo{
   position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);
   width:min(96vw,400px);height:min(96vw,400px);
-  opacity:0.22;pointer-events:none;z-index:0;
-  filter:drop-shadow(0 0 36px rgba(242,177,0,.45));
+  opacity:0.32;pointer-events:none;z-index:0;
+  filter:drop-shadow(0 0 28px rgba(255,208,0,.7)) drop-shadow(0 0 56px rgba(255,200,0,.4));
 }
 .authBgLogo svg{width:100%;height:100%;display:block}
 /* Modern home icons */
@@ -340,16 +351,16 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{backg
         <stop offset="1" stop-color="#C98F00"/>
       </linearGradient>
     </defs>
-    <path d="M24 3 43 14v20L24 45 5 34V14z" fill="rgba(242,177,0,.28)" stroke="url(#lgAuthBg)" stroke-width="1.8"/>
+    <path d="M24 3 43 14v20L24 45 5 34V14z" fill="rgba(255,208,0,.4)" stroke="url(#lgAuthBg)" stroke-width="2"/>
     <path d="M11 29 24 9l13 20-13-6z" fill="url(#lgAuthBg)"/>
-    <path d="M24 25v13" stroke="url(#lgAuthBg)" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="24" cy="9" r="2.2" fill="#fff"/>
+    <path d="M24 25v13" stroke="url(#lgAuthBg)" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="24" cy="9" r="2.4" fill="#fff"/>
   </svg>
 </div>
 <div id="syncStatus" class="syncBar"><span class="liveDot"></span><span id="syncTxt">FAST - Connecting...</span></div>
 <div class="pillTitle hidden">Falcon Tasks</div><p class="subText hidden">Do tasks, buy data, save money. Your account dey save instantly — no go loss again.</p>
 <div class="tabs"><button id="tabLogin" class="tabBtn active" onclick="switchAuth('login')">Login</button><button id="tabCreate" class="tabBtn" onclick="switchAuth('create')">Create Account</button></div>
-<div class="card"><div id="loginForm"><input id="loginId" placeholder="Gmail or Phone Number"><input id="loginPass" type="password" placeholder="Password"><button class="btn btn-green" id="loginBtn" onclick="doLogin()">Login →</button><button class="btn2" onclick="tryAutoLogin()">🔄 I get account but e say no account — Tap to Recover</button><button class="btn2" onclick="previewHomeUI()" style="margin-top:6px">👀 Preview Home (see new icons)</button></div>
+<div class="card"><div id="loginForm"><input id="loginId" placeholder="Gmail or Phone Number"><input id="loginPass" type="password" placeholder="Password"><button class="btn btn-green" id="loginBtn" onclick="doLogin()">Login →</button><button class="btn2" onclick="tryAutoLogin()">🔄 I get account but e say no account — Tap to Recover</button></div>
 <div id="createForm" class="hidden"><input id="newName" placeholder="Full Name"><input id="newId" placeholder="Gmail or Phone Number"><input id="newPass" type="password" placeholder="Password (min 6)"><input id="newPass2" type="password" placeholder="Confirm Password"><input id="refCodeInput" placeholder="Referral Code (optional)"><div id="refShow" class="small" style="color:#F2B100;font-weight:800"></div><button class="btn" id="createBtn" onclick="doCreate()">✨ Create Account →</button><div id="createStatus" class="small"></div></div><div id="authMsg" style="font-weight:800;margin-top:6px;color:#F4EFE6"></div></div>
 <div class="warn"><b>⚠️ Fake Deposit = Reverse + Suspension.</b></div></div>
 
@@ -523,15 +534,6 @@ function linkify(s){
 function tapLogo(){ logoTaps++; if(logoTimer) clearTimeout(logoTimer); logoTimer=setTimeout(function(){logoTaps=0;},3000); if(logoTaps>=5){ logoTaps=0; showAdminAuth(); } }
 function showAdminAuth(){ document.getElementById('auth').classList.add('hidden'); document.getElementById('main').classList.add('hidden'); document.getElementById('adminAuth').classList.remove('hidden'); document.getElementById('topMenuBtn').style.display='none'; }
 function goAuth(){ document.getElementById('adminAuth').classList.add('hidden'); document.getElementById('main').classList.add('hidden'); document.getElementById('adminMain').classList.add('hidden'); document.getElementById('auth').classList.remove('hidden'); document.getElementById('topMenuBtn').style.display='none'; }
-function previewHomeUI(){
-  // Temporary demo user so you can see the new home icons without full login
-  if(!DB.users['preview@falcon']){
-    DB.users['preview@falcon']={name:'Preview User',id:'preview@falcon',pass:'preview',balance:25.5,refEarned:1.5,refCount:3,referredBy:'',deposits:[],wd:[],savings:[],dataOrders:[],suspended:false,rewardPoints:40};
-  }
-  currentUser='preview@falcon';
-  showMain();
-  toast('Preview mode — new icons on Home');
-}
 function setHomeCat(p){ document.querySelectorAll('#main .catBar .catPill').forEach(e=>e.classList.remove('active')); let el=document.getElementById('cat-'+p); if(el) el.classList.add('active'); if(p==='Home') showPage('home'); if(p==='Tasks') showPage('tasks'); if(p==='Data') showPage('data'); if(p==='Wallet') showPage('wallet'); if(p==='Savings') showPage('savings'); if(p==='Referral') showPage('referral'); }
 function openImgViewer(src){ if(!src) return; document.getElementById('viewerImg').src=src; document.getElementById('imgViewer').classList.add('show'); }
 function closeImgViewer(){ document.getElementById('imgViewer').classList.remove('show'); }
