@@ -848,8 +848,9 @@ setInterval(function(){ try{ let a=document.getElementById('adminMain'); if(a &&
 <div style="background:#fff;color:#111;border-radius:16px;padding:24px;max-width:340px;width:100%;text-align:center">
 <h3 style="margin:0 0 8px">✅ Welcome to Falcon Task!</h3>
 <p style="margin:0 0 18px">Join our WhatsApp group to get new tasks and updates.</p>
-<a href="https://chat.whatsapp.com/Ekm2bIwS24u1j7MWaVzkmY?s=hd&amp;p=i&amp;iam=2" target="_blank" rel="noopener" onclick="try{localStorage.setItem('falconJoinedGroup','1')}catch(e){};document.getElementById('groupInvite').style.display='none'" style="display:block;background:#25D366;color:#fff;font-weight:700;padding:14px;border-radius:10px;text-decoration:none">💬 Join WhatsApp Group</a>
+<a href="https://chat.whatsapp.com/Ekm2bIwS24u1j7MWaVzkmY?s=hd&amp;p=i&amp;iam=2" target="_blank" rel="noopener" onclick="markGroupJoined();document.getElementById('groupInvite').style.display='none'" style="display:block;background:#25D366;color:#fff;font-weight:700;padding:14px;border-radius:10px;text-decoration:none">💬 Join WhatsApp Group</a>
 <button type="button" onclick="document.getElementById('groupInvite').style.display='none'" style="margin-top:12px;background:none;border:0;color:#666;padding:8px">Later</button>
 </div></div>
-<script>function showGroupInvite(){try{if(localStorage.getItem('falconJoinedGroup'))return}catch(e){}document.getElementById('groupInvite').style.display='flex';}</script>
+<script>function markGroupJoined(){var u=DB.users[currentUser];if(!u)return;u.joinedGroup=true;saveLocal();patchCloud('/users/'+safeKey(currentUser),{joinedGroup:true}).catch(function(){});}
+function showGroupInvite(){var u=DB.users[currentUser];if(!u||u.joinedGroup)return;document.getElementById('groupInvite').style.display='flex';}</script>
 </body></html>
