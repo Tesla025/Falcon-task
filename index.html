@@ -1100,7 +1100,7 @@ function rsCopy(){ navigator.clipboard.writeText(rsLink(rsMine)).then(()=>alert(
 function rsShare(){ window.open('https://wa.me/?text='+encodeURIComponent('📶 Buy cheap data from '+rsShop.name+': '+rsLink(rsMine)),'_blank'); }
 async function rsSave(){ let prices={}; for(let b of rsBundles){ let v=Math.round(Number(document.getElementById('rs_'+b.id).value)*100)/100; if(!(v>=b.price))return alert(b.net+' '+b.size+' cannot be below '+mkMoney(b.price)); prices[b.id]=v; } try{ await putCloud('/shops/'+rsMine+'/prices',prices); rsShop.prices=prices; alert('Prices saved'); }catch(e){ alert('Not saved'); } }
 const rsNet=b=>b.net==='CHECKER'?'Result Checker':b.net;
-function rsGain(id){ let b=rsBundles.find(x=>x.id===id), g=Number(document.getElementById('rs_'+id).value)-b.price, e=document.getElementById('rg_'+id); e.innerText=g<0?'Below cost!':'You earn '+mkMoney(g); e.style.color=g<0?'#E85D4C':'#22C55E'; }
+function rsGain(id){ let b=rsBundles.find(x=>x.id===id), g=Number(document.getElementById('rs_'+id).value)-b.price, e=document.getElementById('rg_'+id); e.innerText=g<0?'Below cost!':'You earn '+mkMoney(g); e.style.color=g<0?'#B91C1C':'#15803D'; }
 function rsStep(id,n){ let b=rsBundles.find(x=>x.id===id), el=document.getElementById('rs_'+id); el.value=Math.max(b.price,Number(el.value)+n).toFixed(2); rsGain(id); }
 function rsAll(n){ rsBundles.forEach(b=>{ document.getElementById('rs_'+b.id).value=(b.price+n).toFixed(2); rsGain(b.id); }); }
 let rsViewing=RS_SLUG, rsCat='All', rsItem=null;
@@ -1162,5 +1162,20 @@ html body .homeCard:active,html body .catPill:active,html body .netTile:active,h
 box-shadow:inset 0 4px 10px rgba(120,85,0,.3),0 1px 3px rgba(120,85,0,.15)!important}
 html body .catPill.active,html body .netTile.active,html body .bundleCard.selected{
 background:linear-gradient(145deg,#FFE08A,rgba(242,177,0,.85))!important;border-color:#F2B100!important}
+</style>
+<style>
+/* ===== READABILITY FIX ===== */
+#rsStore{background:#fff!important;color:#1F1600!important}#rsStore h3,#rsStore b,#page-resell .card b{color:inherit}
+#rsStore .btn,#page-resell .btn,.rsCats button,.rsRow button{background:rgba(255,208,0,.28)!important;color:#3D2D00!important;border:1.5px solid #D99A00!important;box-shadow:0 0 14px rgba(255,190,0,.6)}
+#rsStore .btn-green,#page-resell .btn-green{background:rgba(34,197,94,.22)!important;color:#0B4A22!important;border-color:#16A34A!important;box-shadow:0 0 16px rgba(34,197,94,.55)}
+.rsHero,.rsHero h2{color:#111!important}.rsHero .btn,.rsHero .btn-green{background:rgba(255,255,255,.88)!important;color:#111!important}
+.rsCats button.on{background:#FFD000!important;color:#111!important}
+.rsStats div{background:#FFF9E6;color:#1F1600;border-color:#D99A00}.rsStats b{color:#7A5200!important}
+.rsTile,.rsTile b{color:#111!important}.rsTile.Telecel,.rsTile.Telecel b,.rsTile.AirtelTigo,.rsTile.AirtelTigo b,.rsTile.CHECKER,.rsTile.CHECKER b{color:#fff!important}
+.rsTile span{background:#fff!important;color:#111!important}
+.rsPill.Fast{color:#15803D}.rsPill.Smooth{color:#0369A1}.rsPill.Slow{color:#C2410C}.rsSteps span{opacity:.75}.rsSteps span.on{opacity:1}
+#chModal .menuSheet{background:#EFEAE2!important}.chBar{background:#fff}
+.bub{background:#fff;color:#111!important;box-shadow:0 1px 2px rgba(0,0,0,.2)}.bub.me{background:#D9FDD3}.chRow{border-color:#eee}
+.chRound{background:#008069;color:#fff!important}
 </style>
 </body></html>
