@@ -1078,8 +1078,12 @@ function rsPick(i){ rsCat=['All',...new Set(rsBundles.map(rsNet))][i]; rsDraw();
 async function rsTrack(){ let ids=rsSaved().slice(-5).reverse(); if(!ids.length)return; try{ let list=await Promise.all(ids.map(i=>getCloud('/dataOrders/'+i))); document.getElementById('rsTrack').innerHTML='<div class="card"><b>My orders</b>'+list.filter(o=>o).map(o=>'<p class="small">'+mkE(o.net+' '+o.size+' to '+o.phone)+': <b>'+mkE(o.status==='REFUNDED'?'Cancelled':o.status)+'</b>'+(o.pin?'<br>'+mkE(o.pin):'')+'</p>'+rsSteps(o.status)).join('')+'</div>'; }catch(e){} }
 function rsClose(){ if(RS_SLUG)return; document.getElementById('rsStore').classList.add('hidden'); }
 const rsLogged=()=>!!currentUser&&!document.getElementById('main').classList.contains('hidden');
-function rsBuy(id){ let b=rsBundles.find(x=>x.id===id), own=rsLogged()&&rsShop.owner===currentUser; rsItem={b,own,price:own?b.price:rsPrice(rsShop,b)};
- document.getElementById('rsFront').innerHTML='<div class="rsHero"><h2>'+mkE(rsNet(b)+' '+b.size)+'</h2><b style="font-size:26px">'+mkMoney(rsItem.price)+'</b>'+(own?'<br>Your shop: you pay cost price':'')+'</div><div class="card"><input id="rsPhone" inputmode="tel" placeholder="'+(b.net==='CHECKER'?'Your phone number':'Number to receive the data')+'">'+
+function rsBuy(id){ let b=rsBundles.find(x=>x.id===id), m=document.createElement('div'); m.id='rsPop';
+ m.innerHTML='<div><h3>'+mkE(rsNet(b)+' '+b.size)+'</h3><p>'+(b.net==='CHECKER'?'Enter your phone number':'Enter the beneficiary number')+'</p><input id="rsBen" type="tel" inputmode="numeric" maxlength="10" placeholder="e.g. 0501234567"><button class="btn btn-green" onclick="rsNext(\''+id+'\')">Continue to payment</button><button class="btn" onclick="rsPop.remove()">Cancel</button></div>';
+ document.getElementById('rsFront').appendChild(m); document.getElementById('rsBen').focus(); }
+function rsNext(id){ let n=document.getElementById('rsBen').value.replace(/\s/g,''); if(!/^0\d{9}$/.test(n))return alert('Enter a 10-digit phone number'); rsCheckout(id,n); document.getElementById('rsStore').scrollTop=0; }
+function rsCheckout(id,phone){ let b=rsBundles.find(x=>x.id===id), own=rsLogged()&&rsShop.owner===currentUser; rsItem={b,own,price:own?b.price:rsPrice(rsShop,b)};
+ document.getElementById('rsFront').innerHTML='<div class="rsHero"><h2>'+mkE(rsNet(b)+' '+b.size)+'</h2><b style="font-size:26px">'+mkMoney(rsItem.price)+'</b>'+(own?'<br>Your shop: you pay cost price':'')+'</div><div class="card"><p style="text-align:center">'+(b.net==='CHECKER'?'Your number':'Beneficiary')+': <b>'+phone+'</b></p><input type="hidden" id="rsPhone" value="'+phone+'">'+
  (rsLogged()?'<button class="btn btn-green" onclick="rsPayNow(true)">Pay from my wallet</button>':'')+
  '<div class="payBox">Or send <b>'+mkMoney(rsItem.price)+'</b> by mobile money to<br>Telecel <b>0506488726</b><br>Name: <b>Amponsah Derrick</b></div><input id="rsPayer" inputmode="tel" placeholder="Number you paid from"><input id="rsTxn" placeholder="Transaction ID from your SMS"><button class="btn btn-green" onclick="rsPayNow(false)">I have paid</button><button class="btn" onclick="rsDraw()">Back</button></div>'; }
 async function rsPayNow(wallet){ if(rsBusy)return; let g=i=>document.getElementById(i).value.trim(), {b,own,price}=rsItem, phone=g('rsPhone'), txn=g('rsTxn').toUpperCase().replace(/[^A-Z0-9]/g,''), payer=g('rsPayer');
@@ -1147,5 +1151,9 @@ background:linear-gradient(145deg,#FFE08A,rgba(242,177,0,.85))!important;border-
 #rsStore .rsHero .btn{background:#fff!important;color:#111!important}
 #rsStore .rsHero .btn-green{background:#15803D!important;color:#fff!important}
 #rsStore .rsCats button:not(.on){background:#fff!important}
+</style>
+<style>
+#rsPop{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;z-index:10000}
+#rsPop>div{width:100%;max-width:430px;background:#fff;color:#1F1600;border-radius:24px 24px 0 0;padding:16px;text-align:center}#rsPop input{font-size:18px;text-align:center}
 </style>
 </body></html>
