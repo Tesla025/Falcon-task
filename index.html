@@ -417,6 +417,9 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 <div id="homePlans" class="hidden"></div>
 </div>
 
+<div id="page-chat" class="hidden"><button class="backBtn" onclick="goBack()">BACK</button>
+<input id="chFind" placeholder="🔍 Search" oninput="chFilter()"><div id="chList"></div></div>
+<div id="page-resell" class="hidden"><button class="backBtn" onclick="goBack()">BACK</button><div id="rsBox"></div></div>
 <div id="page-market" class="hidden"><button class="backBtn" onclick="goBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>BACK</button>
 <div class="tabs"><button class="tabBtn active" id="mk-shop" onclick="mkTab('shop')">Shop</button><button class="tabBtn" id="mk-sell" onclick="mkTab('sell')">Sell</button><button class="tabBtn" id="mk-orders" onclick="mkTab('orders')">My orders</button><button class="tabBtn" id="mk-sales" onclick="mkTab('sales')">My sales</button></div>
 <div id="mkForm" class="card hidden"></div><div id="mkList"></div></div>
