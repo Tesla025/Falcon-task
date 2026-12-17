@@ -1173,7 +1173,7 @@ background:linear-gradient(145deg,#FFE08A,rgba(242,177,0,.85))!important;border-
 </script>
 <script>
 /* ===== COMMISSION LINKS AND RANK BOARD ===== */
-const AG_Q=new URLSearchParams(location.search), AG_PID=/^P\d+$/.test(AG_Q.get('p')||'')?AG_Q.get('p'):'', AG_SLUG=(AG_Q.get('a')||'').replace(/[^a-z0-9-]/g,'');
+const AG_Q=new URLSearchParams(location.search); let AG_PID=/^P\d+$/.test(AG_Q.get('p')||'')?AG_Q.get('p'):'', agFromShop=false, AG_SLUG=(AG_Q.get('a')||'').replace(/[^a-z0-9-]/g,'');
 let agItem=null, agBusy=false;
 async function agShare(pid){ try{ let slug=await getCloud('/shopOwner/'+safeKey(currentUser)); if(!slug){ alert('Create your reseller shop first'); return showPage('resell'); }
   let c=Math.round(Number(prompt('Your commission per item in GH₵ (added to the price)'))*100)/100; if(!(c>0))return alert('Enter a commission above 0');
@@ -1181,7 +1181,7 @@ async function agShare(pid){ try{ let slug=await getCloud('/shopOwner/'+safeKey(
   if(navigator.share)navigator.share({url:link}).catch(()=>prompt('Copy your link',link)); else prompt('Copy your link',link); }catch(e){ alert('Could not create link. Try again.'); } }
 const agBox=h=>{ document.getElementById('rsStore').classList.remove('hidden'); document.getElementById('rsFront').innerHTML=h; };
 async function agOpen(){ agBox('<p>Loading...</p>'); try{ let [p,sh]=await Promise.all([getCloud('/products/'+AG_PID),getCloud('/shops/'+AG_SLUG)]); let c=Number(sh&&sh.comm&&sh.comm[AG_PID]); if(!p||p.status!=='LIVE'||!(p.stock>0)||!(c>0))return agBox('<p>This product is not available.</p>'); p.id=AG_PID; agItem={p,sh,c,price:Math.round((p.price+c)*100)/100};
-  agBox(mkProductCard(Object.assign({},p,{price:agItem.price,status:'Available'}),'<button class="btn btn-green" onclick="agForm()">Buy now</button>')+'<div id="agMine"></div>'); agMine(); }catch(e){ agBox('<p>Could not load. Check your network.</p><button class="btn" onclick="agOpen()">Retry</button>'); } }
+  agBox(mkProductCard(Object.assign({},p,{price:agItem.price,status:'Available'}),'<button class="btn btn-green" onclick="agForm()">Buy now</button>')+'<div id="agMine"></div>'+(agFromShop?'<button class="btn" onclick="rsDraw()">← Back to shop</button>':'')); agMine(); }catch(e){ agBox('<p>Could not load. Check your network.</p><button class="btn" onclick="agOpen()">Retry</button>'); } }
 function agForm(){ agBox('<div class="card"><h3>Delivery details</h3><input id="agQty" type="number" min="1" value="1" oninput="agTotal()"><input id="agName" placeholder="Full name"><input id="agPhone" inputmode="tel" placeholder="Phone number"><input id="agAddr" placeholder="Address and landmark"><input id="agCity" placeholder="Town"><input id="agRegion" placeholder="Region"><div class="payBox">Send <b id="agSum"></b> by mobile money to<br>Telecel <b>0506488726</b><br>Name: <b>Amponsah Derrick</b></div><input id="agPayer" inputmode="tel" placeholder="Number you paid from"><input id="agTxn" placeholder="Transaction ID"><button class="btn btn-green" onclick="agOrder()">I have paid</button><button class="btn" onclick="agOpen()">Back</button></div>'); agTotal(); }
 function agTotal(){ document.getElementById('agSum').innerText=mkMoney((parseInt(document.getElementById('agQty').value)||0)*agItem.price); }
 async function agOrder(){ if(agBusy)return; let g=i=>document.getElementById(i).value.trim(), {p,sh,c,price}=agItem, qty=parseInt(g('agQty')), d={name:g('agName'),phone:g('agPhone'),addr:g('agAddr'),city:g('agCity'),region:g('agRegion')}, payer=g('agPayer'), txn=g('agTxn').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -1203,5 +1203,31 @@ const agPortal=rsPortal; rsPortal=async function(){ await agPortal(); if(!rsMine
 const agTabs=switchAdminTab; switchAdminTab=function(t){ agTabs(t); if(t==='data')agBoard().then(b=>{ document.getElementById('agAdminBoard').innerHTML=b.html; [1,2,3].forEach(i=>document.getElementById('agP'+i).value=b.pr['p'+i]||''); }).catch(()=>{}); };
 async function agSavePrizes(){ let v=i=>document.getElementById('agP'+i).value.trim(); try{ await putCloud('/prizes',{p1:v(1),p2:v(2),p3:v(3)}); alert('Prizes saved'); switchAdminTab('data'); }catch(e){ alert('Not saved'); } }
 if(AG_PID&&AG_SLUG){ rsClose=function(){}; window.addEventListener('load',agOpen); }
+</script>
+<style>
+.agMenu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+#page-resell .agMenu .btn{margin:0;min-height:82px;border-radius:18px!important;font-size:14px;font-weight:900}.agMenu span{display:block;font-size:26px}
+</style>
+<script>
+/* ===== AGENT MENU AND SHOP PRODUCTS ===== */
+const AG_MENU=[['Withdraw','💸','Withdraw','Withdraw profit'],['prices','📶','Data prices','Set prices'],['products','🛒','Products','Product commissions'],['orders','📦','Data orders','Shop orders'],['top','🏆','Ranking','Top data resellers'],['image','🖼','Shop image','Shop image']];
+let agSec='';
+function agShow(k){ agSec=k; let box=document.getElementById('rsBox'), sec=AG_MENU.find(m=>m[0]===k);
+ box.querySelectorAll(':scope>.card').forEach(c=>{ let h=c.querySelector('b'); c.classList.toggle('hidden',!(sec&&h&&h.textContent.includes(sec[3]))); });
+ box.querySelectorAll(':scope>.rsHero,:scope>.rsStats,:scope>.agMenu').forEach(e=>e.classList.toggle('hidden',!!sec)); document.getElementById('agHome').classList.toggle('hidden',!sec); if(k==='products')agProducts(); }
+const agOldPortal=rsPortal; rsPortal=async function(){ await agOldPortal(); let box=document.getElementById('rsBox'), st=box.querySelector('.rsStats'); if(!rsMine||!st)return;
+ st.insertAdjacentHTML('afterend','<div class="agMenu">'+AG_MENU.map(m=>'<button class="btn" onclick="agShow(\''+m[0]+'\')"><span>'+m[1]+'</span>'+m[2]+'</button>').join('')+'</div><button class="btn hidden" id="agHome" onclick="agShow(\'\')">← Agent menu</button>'); agShow(agSec); };
+const agImg=p=>/^data:image\/[\w+.-]+;base64,[A-Za-z0-9+\/=]+$/.test(p.img||'')?'<img src="'+p.img+'" style="width:100%;border-radius:12px">':'';
+const agLive=async()=>toArr(await getCloud('/products')).filter(p=>p&&/^P\d+$/.test(p.id)&&p.status==='LIVE'&&p.stock>0);
+async function agProducts(){ let el=document.getElementById('agList'); if(!el){ document.getElementById('agEarn').insertAdjacentHTML('beforebegin','<div id="agList"></div>'); el=document.getElementById('agList'); }
+ try{ let [list,comm]=await Promise.all([agLive(),getCloud('/shops/'+rsMine+'/comm')]); comm=comm||{};
+  el.innerHTML=list.filter(p=>p.seller!==currentUser).map(p=>'<div class="card">'+agImg(p)+'<b>'+mkE(p.title)+'</b><p class="small">Seller price '+mkMoney(p.price)+'. Your commission:</p><input type="number" step="0.01" id="ac_'+p.id+'" value="'+(Number(comm[p.id])||'')+'" placeholder="GH₵ per item"><button class="btn btn-green" onclick="agSet(\''+p.id+'\')">Add to my shop</button><button class="btn" onclick="agShareLink(\''+p.id+'\')">🔗 Share product link</button></div>').join('')||'<p class="small">No products to sell yet.</p>'; }catch(e){ el.innerHTML='<p class="small">Could not load products.</p>'; } }
+async function agSet(pid,quiet){ let c=Math.round(Number(document.getElementById('ac_'+pid).value)*100)/100; if(!(c>=0)){ alert('Enter a commission'); return 0; } try{ await putCloud('/shops/'+rsMine+'/comm/'+pid,c); if(!quiet)alert(c>0?'Added to your shop':'Removed from your shop'); return c; }catch(e){ alert('Not saved'); return 0; } }
+async function agShareLink(pid){ if(!(await agSet(pid,true)>0))return alert('Set a commission above 0 first'); let link=location.origin+location.pathname+'?p='+pid+'&a='+rsMine; if(navigator.share)navigator.share({url:link}).catch(()=>prompt('Copy your link',link)); else prompt('Copy your link',link); }
+/* products on the shop link */
+const agOldDraw=rsDraw; rsDraw=function(){ agOldDraw(); agShopProducts(); };
+async function agShopProducts(){ let slug=rsViewing; try{ let list=await agLive(), comm=rsShop.comm||{}; list=list.filter(p=>Number(comm[p.id])>0); let at=document.getElementById('rsTrack'); if(!list.length||!at||slug!==rsViewing||document.getElementById('agShop'))return;
+  at.insertAdjacentHTML('beforebegin','<div id="agShop"><h3>🛒 Products</h3><div class="rsGrid">'+list.map(p=>'<div class="card" style="text-align:center">'+agImg(p)+'<b>'+mkE(p.title)+'</b><br>'+mkMoney(p.price+Number(comm[p.id]))+'<button class="btn btn-green" onclick="agPick(\''+p.id+'\')">Buy now</button></div>').join('')+'</div></div>'); }catch(e){} }
+function agPick(pid){ AG_PID=pid; AG_SLUG=rsViewing; agFromShop=true; document.getElementById('rsStore').scrollTop=0; agOpen(); }
 </script>
 </body></html>
