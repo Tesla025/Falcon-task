@@ -520,8 +520,19 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 <label class="small"><b>Phone Number to Receive Data</b></label>
 <input id="dataPhonePopup" placeholder="e.g. 0501234567" inputmode="tel" autocomplete="tel">
 <p class="small">Fit be your number or another person number.</p>
+<label class="small"><b>Pay with MoMo network</b></label>
+<select id="dataPayNet">
+  <option value="MTN">MTN Mobile Money</option>
+  <option value="TELECEL">Telecel Cash</option>
+  <option value="AT">AirtelTigo / AT Money</option>
+</select>
+<label class="small"><b>MoMo number for payment prompt</b></label>
+<input id="dataPayer" placeholder="e.g. 0501234567" inputmode="tel">
 <div id="dataModalTotal" class="feeBox">Total: GH₵0.00</div>
-<button class="btn btn-green" id="dataBuyBtn" onclick="confirmBuyData()">📶 Confirm & Buy</button>
+<button class="btn btn-green" id="dataBuyBtn" onclick="confirmBuyDataMoolre()">📱 Pay now with MoMo</button>
+<button class="btn" id="dataBuyWalletBtn" onclick="confirmBuyData()">Pay from wallet</button>
+<button class="btn" id="dataCheckBtn" style="display:none" onclick="checkDataMoolre()">✅ I approved — Confirm</button>
+<div id="dataPayStatus" class="small" style="margin-top:6px"></div>
 <button class="btn btn-wa" onclick="openWhatsApp('Hello, I want to buy data but I need help')">💬 Need Help?</button>
 </div></div>
 
@@ -685,6 +696,75 @@ function openDataModal(id){
   setTimeout(()=>{ document.getElementById('dataPhonePopup').focus(); },200);
 }
 function closeDataModal(){ document.getElementById('dataModal').classList.remove('show'); }
+
+let dataLastRef='', dataLastOrder=null, dataLastPrice=0;
+async function confirmBuyDataMoolre(){
+  if(!currentUser) return alert('Login first');
+  let b=allBundles().find(x=>x.id===selectedBundleId); if(!b) return alert('Select bundle again');
+  let phone=document.getElementById('dataPhonePopup').value.trim();
+  let payer=moolrePhone(document.getElementById('dataPayer').value||phone);
+  let net=moolreChannel(document.getElementById('dataPayNet').value);
+  if(!phone || phone.length<10) return alert('Enter correct phone number e.g. 0501234567');
+  if(!/^0\d{9}$/.test(payer)) return alert('Enter valid MoMo number for the prompt');
+  let btn=document.getElementById('dataBuyBtn');
+  let st=document.getElementById('dataPayStatus');
+  btn.disabled=true; btn.innerText='⏳ Sending prompt...'; st.innerText='';
+  try{
+    let externalref='DATA-'+norm(currentUser).slice(0,16)+'-'+Date.now();
+    dataLastRef=externalref; dataLastPrice=b.price;
+    let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(Number(b.price).toFixed(2)),externalref:externalref,accountnumber:MOOLRE_ACCOUNT,reference:'Data '+b.net+' '+b.size};
+    let r=await fetch(MOOLRE_API+'/open/transact/payment',{method:'POST',headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},body:JSON.stringify(body)});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    let code=(j&&j.code)||''; let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
+    if(j && (j.status==1||j.status==='1')){
+      let o={id:'D'+Date.now(),user:currentUser,net:b.net,size:b.size,price:b.price,phone,status:'MOOLRE_PENDING',time:new Date().toLocaleString(),externalref,moolre:true,payer};
+      dataLastOrder=o;
+      try{ await putCloud('/dataOrders/'+o.id,o); }catch(e){}
+      st.innerText='✅ Prompt sent to '+payer+'. Approve on phone, then Confirm. Ref: '+externalref;
+      document.getElementById('dataCheckBtn').style.display='block';
+      notifyTelegram('📶 <b>Data MoMo</b>\\n'+esc(currentUser)+'\\n'+esc(b.net+' '+b.size)+' → '+esc(phone)+'\\nGH₵'+b.price+'\\nRef: '+esc(externalref));
+      toast('Approve on your phone');
+    } else {
+      st.innerText='❌ '+(msg||('Failed '+r.status));
+      if(!j) st.innerText+=' Possible CORS.';
+    }
+  }catch(err){
+    st.innerText='❌ '+(err&&err.message?err.message:err);
+  } finally {
+    btn.disabled=false; btn.innerText='📱 Pay now with MoMo';
+  }
+}
+async function checkDataMoolre(){
+  if(!dataLastRef||!dataLastOrder) return alert('Start payment first');
+  let st=document.getElementById('dataPayStatus');
+  st.innerText='Checking...';
+  try{
+    let body={type:1,idtype:1,id:dataLastRef,accountnumber:MOOLRE_ACCOUNT};
+    let r=await fetch(MOOLRE_API+'/open/transact/status',{method:'POST',headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},body:JSON.stringify(body)});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    let ok=false, code=(j&&j.code)||'', data=j&&j.data;
+    if(j && (j.status==1||j.status==='1')){
+      if(data && (data.txstatus==1||data.txstatus==='1'||data.status==1||String(data.status).toUpperCase()==='SUCCESS'||String(data.status).toUpperCase()==='PAID')) ok=true;
+      if(['PV05','PV02','TR08','OBGH01','P01'].includes(String(code))) ok=true;
+      let msg=String((Array.isArray(j.message)?j.message.join(' '):j.message)||'').toLowerCase();
+      if(msg.includes('success')||msg.includes('successful')||msg.includes('paid')) ok=true;
+    }
+    if(ok){
+      dataLastOrder.status='PENDING';
+      let u=fixUser(currentUser);
+      DB.dataOrders.unshift(dataLastOrder); u.dataOrders.unshift(dataLastOrder);
+      saveLocal(); await patchUser(currentUser); try{ await putCloud('/dataOrders/'+dataLastOrder.id,dataLastOrder); }catch(e){}
+      updateUI(); renderBundles();
+      st.innerText='✅ Paid. Order submitted for delivery.';
+      toast('Order paid');
+      notifyTelegram('✅ <b>Data MoMo paid</b>\\n'+esc(currentUser)+'\\n'+esc(dataLastOrder.net+' '+dataLastOrder.size)+'\\nRef: '+esc(dataLastRef));
+      setTimeout(closeDataModal, 900);
+    } else {
+      st.innerText='⏳ Not confirmed yet. Code: '+code+' Ref: '+dataLastRef;
+    }
+  }catch(err){ st.innerText='Verify failed. Ref: '+dataLastRef; }
+}
+
 async function confirmBuyData(){
   let b=allBundles().find(x=>x.id===selectedBundleId); if(!b) return alert('Select bundle again');
   let phone=document.getElementById('dataPhonePopup').value.trim(); if(!phone || phone.length<10) return alert('❌ Enter correct phone number e.g. 0501234567');
@@ -1394,19 +1474,125 @@ function rsBuy(id){ let b=rsBundles.find(x=>x.id===id), m=document.createElement
  m.innerHTML='<div><h3>'+mkE(rsNet(b)+' '+b.size)+'</h3><p>'+(b.net==='CHECKER'?'Enter your phone number':'Enter the beneficiary number')+'</p><input id="rsBen" type="tel" inputmode="numeric" maxlength="10" placeholder="e.g. 0501234567"><button class="btn btn-green" onclick="rsNext(\''+id+'\')">Continue to payment</button><button class="btn" onclick="rsPop.remove()">Cancel</button></div>';
  document.getElementById('rsFront').appendChild(m); document.getElementById('rsBen').focus(); }
 function rsNext(id){ let n=document.getElementById('rsBen').value.replace(/\s/g,''); if(!/^0\d{9}$/.test(n))return alert('Enter a 10-digit phone number'); rsCheckout(id,n); document.getElementById('rsStore').scrollTop=0; }
-function rsCheckout(id,phone){ let b=rsBundles.find(x=>x.id===id), own=rsLogged()&&rsShop.owner===currentUser; rsItem={b,own,price:rsPrice(rsShop,b)};
- document.getElementById('rsFront').innerHTML='<div class="rsHero"><h2>'+mkE(rsNet(b)+' '+b.size)+'</h2><b style="font-size:26px">'+mkMoney(rsItem.price)+'</b>'+(own?'<br>Your shop: the profit comes back to you':'')+'</div><div class="card"><p style="text-align:center">'+(b.net==='CHECKER'?'Your number':'Beneficiary')+': <b>'+phone+'</b></p><input type="hidden" id="rsPhone" value="'+phone+'">'+
- (rsLogged()?'<button class="btn btn-green" onclick="rsPayNow(true)">Pay from my wallet</button>':'')+
- '<div class="payBox">Or send <b>'+mkMoney(rsItem.price)+'</b> by mobile money to<br>Telecel <b>0506488726</b><br>Name: <b>Amponsah Derrick</b></div><input id="rsPayer" inputmode="tel" placeholder="Number you paid from"><input id="rsTxn" placeholder="Transaction ID from your SMS"><button class="btn btn-green" onclick="rsPayNow(false)">I have paid</button><button class="btn" onclick="rsDraw()">Back</button></div>'; }
-async function rsPayNow(wallet){ if(rsBusy)return; let g=i=>document.getElementById(i).value.trim(), {b,own,price}=rsItem, phone=g('rsPhone'), txn=g('rsTxn').toUpperCase().replace(/[^A-Z0-9]/g,''), payer=g('rsPayer');
- if(!/^0\d{9}$/.test(phone))return alert('Enter a 10-digit phone number'); if(!wallet&&(txn.length<6||!/^0\d{9}$/.test(payer)))return alert('Enter the number you paid from and the transaction ID'); if(wallet&&!confirm('Pay '+mkMoney(price)+' from your wallet?'))return; rsBusy=true; let paid=false;
- try{ let o={id:'D'+Date.now(),user:wallet?currentUser:'guest-'+phone,net:b.net,size:b.size,price,phone,status:'PENDING',time:new Date().toLocaleString()};
-  Object.assign(o,{shop:rsViewing,seller:rsShop.owner,profit:Math.round((price-b.price)*100)/100});
-  if(wallet){ paid=await mkWallet(currentUser,-price); if(!paid)return alert('Wallet balance too low'); } else { if(!await mkTx('/txns/'+txn,v=>v===null?o.id:undefined))return alert('That transaction ID was already used'); Object.assign(o,{guest:true,txn,payer}); }
-  await putCloud('/dataOrders/'+o.id,o); if(wallet){ let u=fixUser(currentUser); DB.dataOrders.unshift(o); u.dataOrders.unshift(o); await patchUser(currentUser); updateUI(); }
-  try{ localStorage.setItem('rsOrders',JSON.stringify([...rsSaved(),o.id])); }catch(e){}
-  notifyTelegram('📶 Shop order ('+esc(rsViewing)+'): '+esc(b.net+' '+b.size)+' to '+phone+(wallet?'':' | VERIFY MoMo ID '+txn)); alert(wallet?'✅ Order received':'✅ Order received. It will be sent once your payment is confirmed.'); rsDraw();
- }catch(e){ if(paid)try{ await mkWallet(currentUser,price); }catch(x){} alert('Order failed. If money left your account, contact the seller.'); }finally{ rsBusy=false; } }
+function rsCheckout(id,phone){
+  let b=rsBundles.find(x=>x.id===id), own=rsLogged()&&rsShop.owner===currentUser;
+  rsItem={b,own,price:rsPrice(rsShop,b)};
+  let netDefault = (b.net==='Telecel'||b.net==='TELECEL')?'TELECEL':(b.net==='AirtelTigo'||b.net==='AT'?'AT':'MTN');
+  document.getElementById('rsFront').innerHTML=
+    '<div class="rsHero"><h2>'+mkE(rsNet(b)+' '+b.size)+'</h2><b style="font-size:26px">'+mkMoney(rsItem.price)+'</b>'+(own?'<br>Your shop: the profit comes back to you':'')+'</div>'+
+    '<div class="card"><p style="text-align:center">'+(b.net==='CHECKER'?'Your number':'Beneficiary')+': <b>'+phone+'</b></p>'+
+    '<input type="hidden" id="rsPhone" value="'+phone+'">'+
+    '<label class="small"><b>Pay with MoMo network</b></label>'+
+    '<select id="rsNet"><option value="MTN"'+(netDefault==='MTN'?' selected':'')+'>MTN Mobile Money</option>'+
+    '<option value="TELECEL"'+(netDefault==='TELECEL'?' selected':'')+'>Telecel Cash</option>'+
+    '<option value="AT"'+(netDefault==='AT'?' selected':'')+'>AirtelTigo / AT Money</option></select>'+
+    '<label class="small"><b>MoMo number to receive payment prompt</b></label>'+
+    '<input id="rsPayer" inputmode="tel" placeholder="e.g. 0501234567" value="'+phone+'">'+
+    '<p class="small">A payment prompt will be sent to this number. Approve with your PIN.</p>'+
+    '<button class="btn btn-green" id="rsPayBtn" onclick="rsPayMoolre()">📱 Pay now with MoMo</button>'+
+    '<button class="btn" id="rsCheckBtn" style="display:none" onclick="rsCheckMoolre()">✅ I approved — Confirm</button>'+
+    '<div id="rsPayStatus" class="small" style="margin-top:8px"></div>'+
+    '<button class="btn" onclick="rsDraw()">Back</button></div>';
+}
+let rsLastRef='', rsLastOrder=null, rsLastPrice=0;
+async function rsPayMoolre(){
+  if(rsBusy)return;
+  let g=i=>document.getElementById(i).value.trim();
+  let {b,own,price}=rsItem;
+  let phone=g('rsPhone');
+  let payer=moolrePhone(g('rsPayer')||phone);
+  let net=moolreChannel(document.getElementById('rsNet').value);
+  if(!/^0\d{9}$/.test(phone)) return alert('Enter a 10-digit beneficiary number');
+  if(!/^0\d{9}$/.test(payer)) return alert('Enter a valid MoMo number for the payment prompt');
+  rsBusy=true;
+  let btn=document.getElementById('rsPayBtn');
+  let st=document.getElementById('rsPayStatus');
+  if(btn){ btn.disabled=true; btn.innerText='⏳ Sending prompt...'; }
+  st.innerText='';
+  try{
+    let externalref='RS-'+String(rsViewing||'shop').replace(/\W/g,'').slice(0,12)+'-'+Date.now();
+    rsLastRef=externalref; rsLastPrice=price;
+    let body={
+      type:1, channel:net, currency:'GHS', payer:payer,
+      amount:String(Number(price).toFixed(2)),
+      externalref:externalref,
+      accountnumber:MOOLRE_ACCOUNT,
+      reference:'Shop '+(rsShop&&rsShop.name?rsShop.name:'')+' '+b.net+' '+b.size
+    };
+    let r=await fetch(MOOLRE_API+'/open/transact/payment',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},
+      body:JSON.stringify(body)
+    });
+    let j=null; try{ j=await r.json(); }catch(e){}
+    let code=(j&&j.code)||'';
+    let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
+    if(j && (j.status==1 || j.status==='1')){
+      let o={id:'D'+Date.now(),user:rsLogged()?currentUser:('guest-'+phone),net:b.net,size:b.size,price,phone,status:'MOOLRE_PENDING',time:new Date().toLocaleString(),
+        shop:rsViewing,seller:rsShop.owner,profit:Math.round((price-b.price)*100)/100,externalref,moolre:true,payer,guest:!rsLogged()};
+      rsLastOrder=o;
+      try{ await putCloud('/dataOrders/'+o.id,o); }catch(e){}
+      try{ localStorage.setItem('rsOrders',JSON.stringify([...rsSaved(),o.id])); }catch(e){}
+      st.innerText='✅ Prompt sent to '+payer+' ('+net+'). Approve on your phone, then tap Confirm.\\nRef: '+externalref;
+      toast('Approve on your phone');
+      let cb=document.getElementById('rsCheckBtn'); if(cb) cb.style.display='block';
+      notifyTelegram('📶 <b>Shop MoMo order</b>\\nShop: '+esc(rsViewing)+'\\n'+esc(b.net+' '+b.size)+' → '+esc(phone)+'\\nGH₵'+Number(price).toFixed(2)+'\\nPayer: '+esc(payer)+' '+net+'\\nRef: '+esc(externalref));
+    } else {
+      st.innerText='❌ '+(msg||('Failed ('+r.status+')'));
+      if(!j) st.innerText+=' Possible CORS block from browser.';
+      toast('Prompt failed');
+    }
+  }catch(err){
+    st.innerText='❌ Network/CORS error: '+(err&&err.message?err.message:err);
+  } finally {
+    rsBusy=false;
+    if(btn){ btn.disabled=false; btn.innerText='📱 Pay now with MoMo'; }
+  }
+}
+async function rsCheckMoolre(){
+  if(!rsLastRef||!rsLastOrder) return alert('Start payment first');
+  let st=document.getElementById('rsPayStatus');
+  st.innerText='Checking payment...';
+  try{
+    let body={ type:1, idtype:1, id:rsLastRef, accountnumber:MOOLRE_ACCOUNT };
+    let r=await fetch(MOOLRE_API+'/open/transact/status',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},
+      body:JSON.stringify(body)
+    });
+    let j=null; try{ j=await r.json(); }catch(e){}
+    let ok=false, code=(j&&j.code)||'', data=j&&j.data;
+    if(j && (j.status==1||j.status==='1')){
+      if(data && (data.txstatus==1||data.txstatus==='1'||data.status==1||String(data.status).toUpperCase()==='SUCCESS'||String(data.status).toUpperCase()==='PAID')) ok=true;
+      if(['PV05','PV02','TR08','OBGH01','P01'].includes(String(code))) ok=true;
+      let msg=String((Array.isArray(j.message)?j.message.join(' '):j.message)||'').toLowerCase();
+      if(msg.includes('success')||msg.includes('successful')||msg.includes('paid')) ok=true;
+    }
+    if(ok){
+      rsLastOrder.status='PENDING'; // ready for admin/seller to fulfill (data send)
+      try{ await putCloud('/dataOrders/'+rsLastOrder.id, rsLastOrder); }catch(e){}
+      if(rsLogged()){
+        try{
+          let u=fixUser(currentUser);
+          DB.dataOrders.unshift(rsLastOrder); u.dataOrders.unshift(rsLastOrder);
+          await patchUser(currentUser); updateUI();
+        }catch(e){}
+      }
+      st.innerText='✅ Payment confirmed. Order received — data will be sent shortly.';
+      toast('Payment confirmed');
+      notifyTelegram('✅ <b>Shop MoMo paid</b>\\n'+esc(rsLastOrder.net+' '+rsLastOrder.size)+'\\n'+mkMoney(rsLastOrder.price)+'\\nRef: '+esc(rsLastRef));
+      setTimeout(function(){ rsDraw(); }, 1200);
+    } else {
+      st.innerText='⏳ Not confirmed yet. Approve on phone, wait, try again. Code: '+code+' Ref: '+rsLastRef;
+    }
+  }catch(err){
+    st.innerText='Could not verify from browser. Keep ref: '+rsLastRef+' and contact seller.';
+  }
+}
+async function rsPayNow(wallet){
+  // legacy entry points redirected to MoMo
+  return rsPayMoolre();
+}
 async function rsReject(o){ if(!confirm('Cancel this order? If they really paid, send GH₵'+o.price+' back to '+o.payer+' by mobile money.'))return; o.status='REFUNDED'; await rsPay(o,-1); await patchListItem('dataOrders',o); renderAdmin(); }
 const rsLogo=sh=>/^data:image\/[\w+.-]+;base64,[A-Za-z0-9+\/=]+$/.test(sh.img||'')?'<img class="rsLogo" src="'+sh.img+'">':'<div class="rsLogo">'+mkE(sh.name[0].toUpperCase())+'</div>';
 function rsImage(f){ if(f)compressImage(f,async d=>{ try{ await putCloud('/shops/'+rsMine+'/img',d); rsPortal(); }catch(e){ alert('Image not saved'); } }); }
@@ -1492,7 +1678,67 @@ async function agShare(pid){ try{ let slug=await getCloud('/shopOwner/'+safeKey(
 const agBox=h=>{ document.getElementById('rsStore').classList.remove('hidden'); document.getElementById('rsFront').innerHTML=h; };
 async function agOpen(){ agBox('<p>Loading...</p>'); try{ let [p,sh]=await Promise.all([getCloud('/products/'+AG_PID),getCloud('/shops/'+AG_SLUG)]); let c=Number(sh&&sh.comm&&sh.comm[AG_PID]); if(!p||p.status!=='LIVE'||!(p.stock>0)||!(c>0))return agBox('<p>This product is not available.</p>'); p.id=AG_PID; agItem={p,sh,c,price:Math.round((p.price+c)*100)/100};
   agBox(mkProductCard(Object.assign({},p,{price:agItem.price,status:'Available'}),'<button class="btn btn-green" onclick="agForm()">Buy now</button>')+'<div id="agMine"></div>'+(agFromShop?'<button class="btn" onclick="rsDraw()">← Back to shop</button>':'')); agMine(); }catch(e){ agBox('<p>Could not load. Check your network.</p><button class="btn" onclick="agOpen()">Retry</button>'); } }
-function agForm(){ agBox('<div class="card"><h3>Delivery details</h3><input id="agQty" type="number" min="1" value="1" oninput="agTotal()"><input id="agName" placeholder="Full name"><input id="agPhone" inputmode="tel" placeholder="Phone number"><input id="agAddr" placeholder="Address and landmark"><input id="agCity" placeholder="Town"><input id="agRegion" placeholder="Region"><div class="payBox">Send <b id="agSum"></b> by mobile money to<br>Telecel <b>0506488726</b><br>Name: <b>Amponsah Derrick</b></div><input id="agPayer" inputmode="tel" placeholder="Number you paid from"><input id="agTxn" placeholder="Transaction ID"><button class="btn btn-green" onclick="agOrder()">I have paid</button><button class="btn" onclick="agOpen()">Back</button></div>'); agTotal(); }
+function agForm(){ agBox('<div class="card"><h3>Delivery details</h3><input id="agQty" type="number" min="1" value="1" oninput="agTotal()"><input id="agName" placeholder="Full name"><input id="agPhone" inputmode="tel" placeholder="Phone number"><input id="agAddr" placeholder="Address and landmark"><input id="agCity" placeholder="Town"><input id="agRegion" placeholder="Region"><label class="small"><b>Pay with MoMo network</b></label><select id="agNet"><option value="MTN">MTN</option><option value="TELECEL">Telecel</option><option value="AT">AT</option></select><label class="small"><b>MoMo number for prompt</b></label><input id="agPayer" inputmode="tel" placeholder="e.g. 0501234567"><div class="feeBox">Total: <b id="agSum"></b></div><button class="btn btn-green" onclick="agOrderMoolre()">📱 Pay now with MoMo</button><button class="btn" id="agCheckBtn" style="display:none" onclick="agCheckMoolre()">✅ I approved — Confirm</button><div id="agPayStatus" class="small"></div><button class="btn" onclick="agOpen()">Back</button></div>'); agTotal(); }
+let agLastRef='', agLastOrder=null;
+async function agOrderMoolre(){
+  if(agBusy)return;
+  let g=i=>document.getElementById(i).value.trim(), {p,sh,c,price}=agItem, qty=parseInt(g('agQty')), d={name:g('agName'),phone:g('agPhone'),addr:g('agAddr'),city:g('agCity'),region:g('agRegion')}, payer=moolrePhone(g('agPayer')||d.phone), net=moolreChannel(document.getElementById('agNet').value);
+  if(!(qty>0&&qty<=p.stock))return alert('Choose 1 to '+p.stock);
+  if(Object.values(d).some(v=>!v)||!/^0\d{9}$/.test(d.phone))return alert('Fill all delivery details with a 10-digit phone');
+  if(!/^0\d{9}$/.test(payer))return alert('Enter MoMo number for the prompt');
+  agBusy=true;
+  let st=document.getElementById('agPayStatus'); st.innerText='Sending prompt...';
+  try{
+    let externalref='AG-'+p.id+'-'+Date.now(); agLastRef=externalref;
+    let total=Math.round(price*qty*100)/100;
+    let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(total.toFixed(2)),externalref:externalref,accountnumber:MOOLRE_ACCOUNT,reference:'Product '+p.title};
+    let r=await fetch(MOOLRE_API+'/open/transact/payment',{method:'POST',headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},body:JSON.stringify(body)});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    if(j && (j.status==1||j.status==='1')){
+      let o={id:'O'+Date.now(),pid:p.id,title:p.title,qty,total,buyer:'guest-'+d.phone,seller:p.seller,delivery:d,status:'MOOLRE_PENDING',guest:true,payer,agent:AG_SLUG,agentUser:sh.owner,commission:Math.round(c*qty*100)/100,time:new Date().toLocaleString(),externalref,moolre:true};
+      agLastOrder=o;
+      try{ await putCloud('/orders/'+o.id,o); }catch(e){}
+      try{ localStorage.setItem('agOrder',o.id); }catch(e){}
+      st.innerText='✅ Prompt sent to '+payer+'. Approve, then Confirm. Ref: '+externalref;
+      document.getElementById('agCheckBtn').style.display='block';
+      notifyTelegram('🛒 Shared-link MoMo order\n'+esc(p.title)+'\n'+mkMoney(total)+'\nRef: '+esc(externalref));
+    } else {
+      st.innerText='❌ Could not send prompt';
+    }
+  }catch(e){ st.innerText='❌ Network/CORS error'; }
+  finally{ agBusy=false; }
+}
+async function agCheckMoolre(){
+  if(!agLastRef||!agLastOrder) return alert('Start payment first');
+  let st=document.getElementById('agPayStatus'); st.innerText='Checking...';
+  try{
+    let body={type:1,idtype:1,id:agLastRef,accountnumber:MOOLRE_ACCOUNT};
+    let r=await fetch(MOOLRE_API+'/open/transact/status',{method:'POST',headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},body:JSON.stringify(body)});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    let ok=false, code=(j&&j.code)||'', data=j&&j.data;
+    if(j && (j.status==1||j.status==='1')){
+      if(data && (data.txstatus==1||data.txstatus==='1'||data.status==1||String(data.status).toUpperCase()==='SUCCESS'||String(data.status).toUpperCase()==='PAID')) ok=true;
+      if(['PV05','PV02','TR08','OBGH01','P01'].includes(String(code))) ok=true;
+      let msg=String((Array.isArray(j.message)?j.message.join(' '):j.message)||'').toLowerCase();
+      if(msg.includes('success')||msg.includes('successful')||msg.includes('paid')) ok=true;
+    }
+    if(ok){
+      // move to VERIFY/HELD style for admin - treat as paid pending fulfillment
+      if(!await mkTx('/products/'+agLastOrder.pid+'/stock',v=>v>=agLastOrder.qty?v-agLastOrder.qty:undefined)){
+        st.innerText='Paid but stock issue — contact admin. Ref: '+agLastRef; return;
+      }
+      agLastOrder.status='HELD';
+      try{ await putCloud('/orders/'+agLastOrder.id, agLastOrder); }catch(e){}
+      st.innerText='✅ Payment confirmed. Order placed.';
+      toast('Order paid');
+      notifyTelegram('✅ Shared-link MoMo paid\n'+esc(agLastOrder.title)+'\n'+mkMoney(agLastOrder.total)+'\nRef: '+esc(agLastRef));
+      agOpen();
+    } else {
+      st.innerText='⏳ Not confirmed yet. Code: '+code;
+    }
+  }catch(e){ st.innerText='Verify failed. Ref: '+agLastRef; }
+}
+
 function agTotal(){ document.getElementById('agSum').innerText=mkMoney((parseInt(document.getElementById('agQty').value)||0)*agItem.price); }
 async function agOrder(){ if(agBusy)return; let g=i=>document.getElementById(i).value.trim(), {p,sh,c,price}=agItem, qty=parseInt(g('agQty')), d={name:g('agName'),phone:g('agPhone'),addr:g('agAddr'),city:g('agCity'),region:g('agRegion')}, payer=g('agPayer'), txn=g('agTxn').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!(qty>0&&qty<=p.stock))return alert('Choose 1 to '+p.stock); if(Object.values(d).some(v=>!v)||!/^0\d{9}$/.test(d.phone))return alert('Fill all delivery details with a 10-digit phone'); if(!/^0\d{9}$/.test(payer)||txn.length<6)return alert('Enter the paying number and transaction ID'); agBusy=true;
