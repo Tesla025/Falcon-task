@@ -874,31 +874,9 @@ async function doMoolreDeposit(){
     let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
     if(j && (j.status==1 || j.status==='
   if(code==='TP14'){
-   st.innerText='📱 OTP sent to '+num+'. Check SMS, enter OTP. Ref: '+externalref;
-  let otp = prompt('Enter the OTP Moolre sent to '+num+' by SMS:');
-  if(!otp) return;
-
-  // STEP 2: Verify phone with OTP -> expect TP17
-  let body2 = {type:1, channel:net, currency:'GHS', payer:num, amount:String(amt.toFixed(2)), externalref:externalref, accountnumber:MOOLRE_ACCOUNT, reference:'Falcon Task deposit '+currentUser, otpcode:otp};
-  let r2 = await fetch('/api/moolre/payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body2)});
-  let j2 = null; try{ j2 = await r2.json(); }catch(e){}
-  let code2 = j2 && j2.code;
-
-  // STEP 3: Send ORIGINAL request again WITHOUT otpcode, with Idempotency-Key -> expect TR099 prompt
-  let body3 = {type:1, channel:net, currency:'GHS', payer:num, amount:String(amt.toFixed(2)), externalref:externalref, accountnumber:MOOLRE_ACCOUNT, reference:'Falcon Task deposit '+currentUser};
-  let r3 = await fetch('/api/moolre/payment',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':externalref},body:JSON.stringify(body3)});
-  let j3 = null; try{ j3 = await r3.json(); }catch(e){}
-  let msg3 = (j3 && (Array.isArray(j3.message)?j3.message.join(' '):j3.message))||'';
-  let code3 = j3 && j3.code;
-
-  if(j3 && (j3.status==1 || j3.status==='1')){
-    st.innerText='✅ Prompt sent to '+num+' ('+net+'). Approve on your phone. Code: '+code3+' Ref: '+externalref;
-    toast('Approve the payment on your phone');
-    let cb=document.getElementById('depCheckBtn'); if(cb) cb.style.display='block';
-  } else {
-    st.innerText='❌ After OTP: '+(msg3||('Failed ('+r3.status+') Code: '+code2+'/'+code3))+'. Ref: '+externalref;
-  }
-} else {
+  st.innerText='📱 OTP sent to '+num+'. Check SMS, then try again if needed. Ref: '+externalref;
+  toast('OTP required — check your SMS');
+}else {
     st.innerText='❌ '+(msg2||('Failed ('+r2.status+')'))+'. Ref: '+externalref;
   }
 }else {
