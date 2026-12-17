@@ -464,6 +464,13 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 </select>
 <button class="btn btn-green" id="depBtn" onclick="doMoolreDeposit()">📱 Send Payment Prompt</button>
 <div id="depStatus" class="small" style="margin-top:6px"></div>
+<div id="depOtpBox" class="cardDark hidden" style="margin-top:8px">
+  <b>📩 Verify your MoMo number</b>
+  <p class="small">Moolre has sent a one-time verification code by SMS. Enter that code below. This verifies your number; it does not make a payment.</p>
+  <input id="depOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS verification code">
+  <button class="btn btn-green" id="depOtpBtn" onclick="verifyMoolreOtp()">Verify number &amp; send MoMo prompt</button>
+  <div id="depOtpStatus" class="small"></div>
+</div>
 <div id="depCount" class="countBox hidden">Waiting for approval...</div>
 <div class="warn" style="margin-top:8px"><b>Note:</b> After you approve on your phone, tap <b>I have paid — Check status</b>. Admin can also credit you if needed.</div>
 <button class="btn" id="depCheckBtn" onclick="checkMoolreDeposit()" style="display:none">✅ I have paid — Check status</button>
@@ -794,6 +801,7 @@ async function refundData(id){ let o=allDataOrders().find(x=>x.id===id); if(!o) 
 /* ========== MOOLRE DIRECT DEPOSIT ========== */
 let lastMoolreRef = '';
 let lastMoolreAmt = 0;
+let lastMoolreRequest = null;
 function toggleManualDeposit(){
   let b=document.getElementById('manualDepositBox');
   if(b) b.classList.toggle('hidden');
@@ -810,75 +818,160 @@ function moolrePhone(n){
   if(n.length===9 && (n[0]==='2'||n[0]==='5')) n='0'+n;
   return n;
 }
+async function moolrePostPayment(body, extraHeaders={}){
+  const headers={
+    'Content-Type':'application/json',
+    'X-API-USER':MOOLRE_USER,
+    'X-API-PUBKEY':MOOLRE_PUBKEY,
+    ...extraHeaders
+  };
+  const response=await fetch(MOOLRE_API+'/open/transact/payment',{
+    method:'POST',
+    headers,
+    body:JSON.stringify(body)
+  });
+  let result=null;
+  try{ result=await response.json(); }catch(e){}
+  return {response,result};
+}
+
+function moolreResponseMessage(j){
+  return (j && (Array.isArray(j.message)?j.message.join(' '):j.message)) || '';
+}
+
+function showMoolrePromptSent(num,net,externalref){
+  const st=document.getElementById('depStatus');
+  const ce=document.getElementById('depCount');
+  const otpBox=document.getElementById('depOtpBox');
+  if(otpBox) otpBox.classList.add('hidden');
+  st.innerText='✅ MoMo prompt sent to '+num+' ('+net+'). Check your phone and approve the payment. Ref: '+externalref;
+  toast('Approve the payment on your phone');
+  if(ce){ ce.classList.remove('hidden'); ce.innerText='Waiting for MoMo approval...'; }
+  const cb=document.getElementById('depCheckBtn');
+  if(cb) cb.style.display='block';
+}
+
 async function doMoolreDeposit(){
   if(!currentUser) return alert('Login first');
-  let amt=Math.round(parseFloat(document.getElementById('depAmt').value||0)*100)/100;
-  let num=moolrePhone(document.getElementById('depNum').value);
-  let net=moolreChannel(document.getElementById('depNet').value);
+  const amt=Math.round(parseFloat(document.getElementById('depAmt').value||0)*100)/100;
+  const num=moolrePhone(document.getElementById('depNum').value);
+  const net=moolreChannel(document.getElementById('depNet').value);
   if(!(amt>=1)) return alert('Enter amount (min GH₵1)');
   if(!/^0\d{9}$/.test(num)) return alert('Enter a valid 10-digit MoMo number starting with 0');
-  let btn=document.getElementById('depBtn');
-  let st=document.getElementById('depStatus');
-  let ce=document.getElementById('depCount');
-  btn.disabled=true; btn.innerText='⏳ Sending prompt...';
-  st.innerText='';
-  let externalref='DEP-'+norm(currentUser).slice(0,20)+'-'+Date.now();
-  lastMoolreRef=externalref; lastMoolreAmt=amt;
+
+  const btn=document.getElementById('depBtn');
+  const st=document.getElementById('depStatus');
+  const otpBox=document.getElementById('depOtpBox');
+  const otpStatus=document.getElementById('depOtpStatus');
+  btn.disabled=true; btn.innerText='⏳ Sending request...';
+  st.innerText='Contacting Moolre...';
+  if(otpBox) otpBox.classList.add('hidden');
+  if(otpStatus) otpStatus.innerText='';
+
+  const externalref='DEP-'+norm(currentUser).slice(0,20)+'-'+Date.now();
+  lastMoolreRef=externalref;
+  lastMoolreAmt=amt;
+  lastMoolreRequest={
+    type:1,
+    channel:net,
+    currency:'GHS',
+    payer:num,
+    amount:String(amt.toFixed(2)),
+    externalref,
+    accountnumber:MOOLRE_ACCOUNT,
+    reference:'Falcon Task deposit '+currentUser
+  };
+
   try{
-    let body={
-      type:1,
-      channel:net,
-      currency:'GHS',
-      payer:num,
-      amount:String(amt.toFixed(2)),
-      externalref:externalref,
-      accountnumber:MOOLRE_ACCOUNT,
-      reference:'Falcon Task deposit '+currentUser
-    };
-    let r=await fetch(MOOLRE_API+'/open/transact/payment',{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'X-API-USER':MOOLRE_USER,
-        'X-API-PUBKEY':MOOLRE_PUBKEY
-      },
-      body:JSON.stringify(body)
-    });
-    let j=null;
-    try{ j=await r.json(); }catch(e){}
-    // Save pending deposit locally / Firebase
-    let depId=Date.now();
-    let d={id:depId,user:currentUser,amt,name:'',num,net,status:'MOOLRE_PENDING',autoCredited:false,time:new Date().toLocaleString(),externalref,moolre:true,moolreResp:j};
-    let u=fixUser(currentUser);
-    let dLight={id:depId,user:currentUser,amt,num,net,status:'MOOLRE_PENDING',autoCredited:false,time:d.time,externalref,moolre:true,hasProof:false};
+    const {response:r,result:j}=await moolrePostPayment(lastMoolreRequest);
+    // Save this deposit as pending exactly once. OTP verification is not payment.
+    const depId=Date.now();
+    const d={id:depId,user:currentUser,amt,name:'',num,net,status:'MOOLRE_PENDING',autoCredited:false,time:new Date().toLocaleString(),externalref,moolre:true,moolreResp:j};
+    const u=fixUser(currentUser);
+    const dLight={id:depId,user:currentUser,amt,num,net,status:'MOOLRE_PENDING',autoCredited:false,time:d.time,externalref,moolre:true,hasProof:false};
     u.deposits.unshift(dLight); DB.deposits.unshift(dLight); saveLocal();
     try{ await patchListItem('deposits',dLight); await patchUser(currentUser); }catch(e){}
-    let code=(j&&j.code)||'';
-    let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
-    if(j && (j.status==1 || j.status==='1')){
-      if(code==='TP14'){
-        st.innerText='📱 OTP sent to '+num+'. Check SMS, then try again if needed. Ref: '+externalref;
-        toast('OTP required — check your SMS');
-      } else {
-        st.innerText='✅ Prompt sent to '+num+' ('+net+'). Approve on your phone. Ref: '+externalref;
-        toast('Approve the payment on your phone');
-        if(ce){ ce.classList.remove('hidden'); ce.innerText='Approve on phone, then tap Check status'; }
-        let cb=document.getElementById('depCheckBtn'); if(cb) cb.style.display='block';
-      }
-      notifyTelegram('💳 <b>Moolre Deposit Started</b>\\nUser: '+esc(currentUser)+'\\nGH₵'+amt.toFixed(2)+'\\n'+esc(num)+' '+net+'\\nRef: '+esc(externalref)+'\\nCode: '+esc(code));
-    } else {
-      st.innerText='❌ '+(msg||('Request failed ('+r.status+')'))+'. Ref: '+externalref;
-      if(String(msg).toLowerCase().includes('cors') || r.type==='opaque'){
-        st.innerText+=' Possible CORS block from browser. You may need a small proxy/backend.';
-      }
-      toast('Could not send prompt');
+
+    const code=String((j&&j.code)||'').toUpperCase();
+    const msg=moolreResponseMessage(j);
+
+    if(code==='TP14' || code==='TP19'){
+      if(otpBox) otpBox.classList.remove('hidden');
+      st.innerText='📩 Moolre sent an SMS verification code to '+num+'. Enter that code below to verify your number. No payment prompt has been sent yet.';
+      if(otpStatus) otpStatus.innerText='Use the latest code received by SMS.';
+      toast('SMS verification required');
+    }else if(code==='TR099'){
+      showMoolrePromptSent(num,net,externalref);
+      notifyTelegram('💳 <b>Moolre Deposit Prompt Sent</b>\nUser: '+esc(currentUser)+'\nGH₵'+amt.toFixed(2)+'\n'+esc(num)+' '+esc(net)+'\nRef: '+esc(externalref));
+    }else{
+      st.innerText='❌ '+(msg||('Moolre request failed (HTTP '+r.status+')'))+'. Ref: '+externalref;
+      toast('Could not send MoMo prompt');
+      console.error('Moolre payment response:',j);
     }
   }catch(err){
-    st.innerText='❌ Network/CORS error: '+(err&&err.message?err.message:err)+'. Browser may block direct calls to Moolre. A small backend proxy is then required.';
+    st.innerText='❌ Network/API error: '+(err&&err.message?err.message:err)+'. Ref: '+externalref;
     toast('Network error');
     console.error(err);
-  } finally {
-    btn.disabled=false; btn.innerText='📱 Send Payment Prompt';
+  }finally{
+    btn.disabled=false;
+    btn.innerText='📱 Send Payment Prompt';
+  }
+}
+
+async function verifyMoolreOtp(){
+  if(!lastMoolreRequest || !lastMoolreRef) return alert('Start the deposit again first.');
+  const input=document.getElementById('depOtpCode');
+  const btn=document.getElementById('depOtpBtn');
+  const status=document.getElementById('depOtpStatus');
+  const code=String(input.value||'').trim();
+  if(!/^\d{4,8}$/.test(code)) return alert('Enter the verification code sent by SMS.');
+
+  btn.disabled=true;
+  btn.innerText='⏳ Verifying number...';
+  status.innerText='Submitting the SMS code to Moolre...';
+
+  try{
+    // Step 1: submit the OTP against the same payment reference and request details.
+    const otpRequest={...lastMoolreRequest,otpcode:code};
+    const {response:r,result:j}=await moolrePostPayment(otpRequest);
+    const replyCode=String((j&&j.code)||'').toUpperCase();
+
+    if(replyCode==='TP15' || replyCode==='TP16'){
+      status.innerText='❌ '+(moolreResponseMessage(j)||'That code was not accepted. Request a fresh code and try again.');
+      return;
+    }
+    if(replyCode!=='TP17'){
+      status.innerText='Moolre response: '+(moolreResponseMessage(j)||replyCode||('HTTP '+r.status))+'.';
+      return;
+    }
+
+    status.innerText='✅ Number verified. Sending the payment prompt now...';
+
+    // Step 2: after TP17, resend the original request WITHOUT otpcode.
+    // Moolre recommends an idempotency key for this post-verification request.
+    const {response:promptResponse,result:promptResult}=await moolrePostPayment(
+      lastMoolreRequest,
+      {'Idempotency-Key':lastMoolreRef}
+    );
+    const promptCode=String((promptResult&&promptResult.code)||'').toUpperCase();
+
+    if(promptCode==='TR099'){
+      const num=lastMoolreRequest.payer;
+      const net=lastMoolreRequest.channel;
+      showMoolrePromptSent(num,net,lastMoolreRef);
+      status.innerText='✅ Your number is verified. The MoMo approval prompt has been sent.';
+      input.value='';
+      notifyTelegram('💳 <b>Moolre Deposit Prompt Sent</b>\nUser: '+esc(currentUser)+'\nGH₵'+lastMoolreAmt.toFixed(2)+'\n'+esc(num)+' '+esc(net)+'\nRef: '+esc(lastMoolreRef));
+    }else{
+      status.innerText='Number verified, but the payment prompt was not confirmed. '+(moolreResponseMessage(promptResult)||promptCode||('HTTP '+promptResponse.status))+' Ref: '+lastMoolreRef;
+      console.error('Moolre post-OTP prompt response:',promptResult);
+    }
+  }catch(err){
+    status.innerText='❌ Could not complete verification: '+(err&&err.message?err.message:err);
+    console.error(err);
+  }finally{
+    btn.disabled=false;
+    btn.innerText='Verify number & send MoMo prompt';
   }
 }
 async function checkMoolreDeposit(){
