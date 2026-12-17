@@ -561,7 +561,24 @@ const MOOLRE_PUBKEY = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyaWQiOjEwOTA1
 const MOOLRE_ACCOUNT = "10905906071950";
 const MOOLRE_EMAIL = "Amponsahzu@gmail.com";
 const MOOLRE_API = "https://api.moolre.com";
-
+// === FALCON TASK FIX: Redirect all Moolre calls to Vercel backend (fixes CORS) ===
+(function(){
+  const _fetch = window.fetch.bind(window);
+  window.fetch = function(url, opts){
+    if(typeof url === 'string' && url.includes('api.moolre.com')){
+      if(url.includes('/open/transact/payment')) url = '/api/moolre/payment';
+      else if(url.includes('/open/transact/status')) url = '/api/moolre/status';
+      if(opts && opts.headers){
+        try{
+          let h = opts.headers;
+          if(h['X-API-USER']) delete h['X-API-USER'];
+          if(h['X-API-PUBKEY']) delete h['X-API-PUBKEY'];
+        }catch(e){}
+      }
+    }
+    return _fetch(url, opts);
+  };
+})();
 /* ========== TELEGRAM NOTIFICATIONS ========== */
 /* REPLACE THESE WITH YOUR REAL BOT TOKEN + CHAT ID */
 const TG_BOT_TOKEN = "9048439997:AAGd7iPXZPLhYL2nu69X7SXY4Ib6XNqV9bc";   // e.g. 123456:ABC-DEF...
