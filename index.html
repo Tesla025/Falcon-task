@@ -869,17 +869,34 @@ async function doMoolreDeposit(){
     let u=fixUser(currentUser);
     let dLight={id:depId,user:currentUser,amt,num,net,status:'MOOLRE_PENDING',autoCredited:false,time:d.time,externalref,moolre:true,hasProof:false};
     u.deposits.unshift(dLight); DB.deposits.unshift(dLight); saveLocal();
-    try{ await patchListItem('deposits',dLight); await patchUser(currentUser); }catch(e){}
-    let code=(j&&j.code)||'';
-    let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
-    if(j && (j.status==1 || j.status==='
+    try{ await patchListItem('deposits',dLight); await patchUser(currentUser); }catch(let code=(j&&j.code)||'';
+let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
+if(j && (j.status==1 || j.status==='1')){
   if(code==='TP14'){
-  st.innerText='📱 OTP sent to '+num+'. Check SMS, then try again if needed. Ref: '+externalref;
-  toast('OTP required — check your SMS');
-}else {
-    st.innerText='❌ '+(msg2||('Failed ('+r2.status+')'))+'. Ref: '+externalref;
+    st.innerText='📱 OTP sent to '+num+'. Check SMS, then try again if needed. Ref: '+externalref;
+    toast('OTP required — check your SMS');
+  } else {
+    st.innerText='✅ Prompt sent to '+num+' ('+net+'). Approve on your phone. Ref: '+externalref;
+    toast('Approve the payment on your phone');
+    if(ce){ ce.classList.remove('hidden'); ce.innerText='Approve on phone, then tap Check status'; }
+    let cb=document.getElementById('depCheckBtn'); if(cb) cb.style.display='block';
   }
+  notifyTelegram('💳 <b>Moolre Deposit Started</b>\\nUser: '+esc(currentUser)+'\\nGH₵'+amt.toFixed(2)+'\\n'+esc(num)+' '+net+'\\nRef: '+esc(externalref)+'\\nCode: '+esc(code));
+} else {
+  st.innerText='❌ '+(msg||('Request failed ('+r.status+')'))+'. Ref: '+externalref;
+  if(String(msg).toLowerCase().includes('cors') || r.type==='opaque'){
+    st.innerText+=' Possible CORS block from browser. You may need a small proxy/backend.';
+  }
+  toast('Could not send prompt');
+}
+    let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
+    if(j && (j.status==1 || if(code==='TP14'){
+  st.innerText='📱 OTP sent...';
+  toast('OTP required...');
 }else {
+  st.innerText='❌ '+(msg2||... // msg2 no exist!
+}
+}else { // TWO else for one if — this na syntax error! else {
         st.innerText='✅ Prompt sent to '+num+' ('+net+'). Approve on your phone. Ref: '+externalref;
         toast('Approve the payment on your phone');
         if(ce){ ce.classList.remove('hidden'); ce.innerText='Approve on phone, then tap Check status'; }
