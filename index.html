@@ -1113,9 +1113,25 @@ setInterval(function(){ try{ let a=document.getElementById('adminMain'); if(a &&
 (function(){ syncNow(true); startLive(); flushOutbox(); try{let u=new URL(location.href); if(u.searchParams.get('admin')==='1'){ showAdminAuth(); return; }}catch(e){} try{let a=JSON.parse(localStorage.getItem('falconTaskAdmin')||'null'); if(a&&a.admin){showAdmin(); return;}}catch(e){} try{localStorage.removeItem('falconTaskSession');}catch(e){} if(getPendingRef()){let e=document.getElementById('refCodeInput'); if(e)e.value=getPendingRef(); switchAuth('create');} })();
 </script>
 <div id="mkModal" class="menuPop"><div class="menuSheet" style="max-height:90vh;overflow-y:auto"><h3 id="mkTitle" style="margin:0"></h3>
-<input id="mkQty" type="number" min="1" value="1" oninput="mkTotal()" placeholder="Quantity"><input id="mkName" placeholder="Receiver's full name"><input id="mkPhone" inputmode="tel" placeholder="Phone number"><input id="mkRegion" placeholder="Region"><input id="mkCity" placeholder="Town / city"><textarea id="mkAddr" placeholder="House number, street, nearest landmark"></textarea>
-<div class="feeBox" id="mkSum"></div><p class="small">Paid from your wallet. Admin holds the money until delivery.</p>
-<button class="btn btn-green" id="mkPay" onclick="mkBuy()">Pay now</button><button class="btn" onclick="mkClose()">Cancel</button></div></div>
+<input id="mkQty" type="number" min="1" value="1" oninput="mkTotal()" placeholder="Quantity">
+<input id="mkName" placeholder="Receiver's full name">
+<input id="mkPhone" inputmode="tel" placeholder="Phone number (delivery + MoMo)">
+<input id="mkRegion" placeholder="Region">
+<input id="mkCity" placeholder="Town / city">
+<textarea id="mkAddr" placeholder="House number, street, nearest landmark"></textarea>
+<label class="small"><b>Pay with MoMo network</b></label>
+<select id="mkNet">
+  <option value="MTN">MTN Mobile Money</option>
+  <option value="TELECEL">Telecel Cash</option>
+  <option value="AT">AirtelTigo / AT Money</option>
+</select>
+<div class="feeBox" id="mkSum"></div>
+<p class="small">Pay now by MoMo prompt — no wallet deposit needed. Money is held until delivery.</p>
+<button class="btn btn-green" id="mkPay" onclick="mkBuyMoolre()">📱 Pay now with MoMo</button>
+<button class="btn" id="mkPayWallet" onclick="mkBuy()">Pay from wallet instead</button>
+<button class="btn" id="mkCheckPay" style="display:none" onclick="mkCheckMoolre()">✅ I approved — Confirm payment</button>
+<div id="mkPayStatus" class="small" style="margin-top:6px"></div>
+<button class="btn2" onclick="mkClose()">Cancel</button></div></div>
 <script>
 /* ===== BUY & SELL ===== */
 const MK_FEE_PERCENT=0; /* your commission on user sales */
@@ -1142,6 +1158,119 @@ function mkRender(){ let h=''; if(mkView==='shop') h=MK.products.filter(p=>p.sta
 async function mkOpen(id){ let p=MK.products.find(p=>p.id===id); if(!p)return; let deal=await chDeal(p); mkSel=Object.assign({},p,{price:deal||p.price}); document.getElementById('mkTitle').innerText=mkSel.title+(deal?' (agreed price '+mkMoney(deal)+')':''); document.getElementById('mkQty').value=1; mkTotal(); document.getElementById('mkModal').classList.add('show'); }
 function mkClose(){ document.getElementById('mkModal').classList.remove('show'); }
 function mkTotal(){ let q=parseInt(document.getElementById('mkQty').value)||0; document.getElementById('mkSum').innerText='Total: '+mkMoney(q*mkSel.price); }
+
+let mkLastRef='', mkLastOrder=null, mkLastTotal=0, mkLastPath='', mkLastQty=0;
+async function mkBuyMoolre(){
+  if(mkBusy)return;
+  if(!currentUser) return alert('Login first to buy');
+  let g=i=>document.getElementById(i).value.trim();
+  let qty=parseInt(g('mkQty'));
+  let d={name:g('mkName'),phone:g('mkPhone'),region:g('mkRegion'),city:g('mkCity'),addr:g('mkAddr')};
+  let net=moolreChannel(document.getElementById('mkNet').value);
+  let payer=moolrePhone(d.phone);
+  if(!(qty>0)) return alert('Enter quantity');
+  if(Object.values(d).some(v=>!v)||d.phone.length<9) return alert('Fill your full delivery address and phone');
+  if(!/^0\d{9}$/.test(payer)) return alert('Enter a valid 10-digit MoMo number in the phone field');
+  let total=Math.round(qty*mkSel.price*100)/100;
+  let path='/products/'+mkSel.id+'/stock';
+  let st=document.getElementById('mkPayStatus');
+  let btn=document.getElementById('mkPay');
+  mkBusy=true; btn.disabled=true; btn.innerText='⏳ Sending MoMo prompt...';
+  st.innerText='';
+  let took=false;
+  try{
+    took=await mkTx(path,v=>v>=qty?v-qty:undefined);
+    if(!took){ st.innerText='Not enough stock'; return alert('Not enough stock'); }
+    mkLastPath=path; mkLastQty=qty; mkLastTotal=total;
+    let externalref='ORD-'+String(mkSel.id).replace(/\W/g,'')+'-'+Date.now();
+    mkLastRef=externalref;
+    let body={
+      type:1,
+      channel:net,
+      currency:'GHS',
+      payer:payer,
+      amount:String(total.toFixed(2)),
+      externalref:externalref,
+      accountnumber:MOOLRE_ACCOUNT,
+      reference:'Falcon product '+mkSel.title
+    };
+    let r=await fetch(MOOLRE_API+'/open/transact/payment',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-API-USER':MOOLRE_USER,
+        'X-API-PUBKEY':MOOLRE_PUBKEY
+      },
+      body:JSON.stringify(body)
+    });
+    let j=null; try{ j=await r.json(); }catch(e){}
+    let code=(j&&j.code)||'';
+    let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
+    if(j && (j.status==1 || j.status==='1')){
+      // Create order pending MoMo confirmation
+      let o={id:'O'+Date.now(),pid:mkSel.id,title:mkSel.title,qty,total,buyer:currentUser,seller:mkSel.seller,delivery:d,status:'MOOLRE_PENDING',time:new Date().toLocaleString(),externalref,moolre:true,payer,net};
+      mkLastOrder=o;
+      try{ await putCloud('/orders/'+o.id,o); }catch(e){}
+      st.innerText='✅ MoMo prompt sent to '+payer+' ('+net+'). Approve on your phone, then tap Confirm payment.\\nRef: '+externalref;
+      toast('Approve payment on your phone');
+      document.getElementById('mkCheckPay').style.display='block';
+      notifyTelegram('🛒 <b>MoMo product order</b>\\n'+esc(mkSel.title)+' × '+qty+'\\n'+mkMoney(total)+'\\nBuyer: '+esc(currentUser)+'\\n'+esc(payer)+' '+net+'\\nRef: '+esc(externalref));
+    } else {
+      // restore stock
+      try{ await mkTx(path,v=>v+qty); }catch(e){}
+      st.innerText='❌ '+(msg||('Failed ('+r.status+')'))+'. Stock restored.';
+      if(!j) st.innerText+=' (Possible CORS — browser blocked Moolre API.)';
+      toast('Payment prompt failed');
+    }
+  }catch(err){
+    if(took) try{ await mkTx(path,v=>v+qty); }catch(e){}
+    st.innerText='❌ Network/CORS error: '+(err&&err.message?err.message:err);
+    toast('Network error');
+  } finally {
+    mkBusy=false; btn.disabled=false; btn.innerText='📱 Pay now with MoMo';
+  }
+}
+async function mkCheckMoolre(){
+  if(!mkLastRef || !mkLastOrder) return alert('Start payment first');
+  let st=document.getElementById('mkPayStatus');
+  st.innerText='Checking payment...';
+  try{
+    let body={ type:1, idtype:1, id:mkLastRef, accountnumber:MOOLRE_ACCOUNT };
+    let r=await fetch(MOOLRE_API+'/open/transact/status',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-API-USER':MOOLRE_USER,
+        'X-API-PUBKEY':MOOLRE_PUBKEY
+      },
+      body:JSON.stringify(body)
+    });
+    let j=null; try{ j=await r.json(); }catch(e){}
+    let ok=false;
+    let code=(j&&j.code)||'';
+    let data=j&&j.data;
+    if(j && (j.status==1||j.status==='1')){
+      if(data && (data.txstatus==1 || data.txstatus==='1' || data.status==1 || String(data.status).toUpperCase()==='SUCCESS' || String(data.status).toUpperCase()==='PAID')) ok=true;
+      if(['PV05','PV02','TR08','OBGH01','P01'].includes(String(code))) ok=true;
+      let msg=String((Array.isArray(j.message)?j.message.join(' '):j.message)||'').toLowerCase();
+      if(msg.includes('success')||msg.includes('successful')||msg.includes('paid')) ok=true;
+    }
+    if(ok){
+      mkLastOrder.status='HELD';
+      try{ await putCloud('/orders/'+mkLastOrder.id, mkLastOrder); }catch(e){}
+      st.innerText='✅ Payment confirmed. Order is with the seller. Track under My orders.';
+      toast('Order paid');
+      notifyTelegram('✅ <b>Product MoMo paid</b>\\n'+esc(mkLastOrder.title)+'\\n'+mkMoney(mkLastOrder.total)+'\\n'+esc(currentUser)+'\\nRef: '+esc(mkLastRef));
+      mkClose(); mkTab('orders');
+    } else {
+      st.innerText='⏳ Not confirmed yet. Approve on phone, wait, then try again. Code: '+code+' Ref: '+mkLastRef;
+      toast('Still pending');
+    }
+  }catch(err){
+    st.innerText='Could not verify from browser. Contact admin with ref: '+mkLastRef;
+  }
+}
+
 async function mkBuy(){ if(mkBusy)return; let g=i=>document.getElementById(i).value.trim(); let qty=parseInt(g('mkQty')), d={name:g('mkName'),phone:g('mkPhone'),region:g('mkRegion'),city:g('mkCity'),addr:g('mkAddr')}; if(!(qty>0))return alert('Enter quantity'); if(Object.values(d).some(v=>!v)||d.phone.length<9)return alert('Fill your full delivery address and phone'); let total=Math.round(qty*mkSel.price*100)/100, path='/products/'+mkSel.id+'/stock', took=false, paid=false; mkBusy=true;
  try{ took=await mkTx(path,v=>v>=qty?v-qty:undefined); if(!took)return alert('Not enough stock'); paid=await mkWallet(currentUser,-total); if(!paid){ await mkTx(path,v=>v+qty); return alert('Wallet balance too low. Deposit first.'); }
   let o={id:'O'+Date.now(),pid:mkSel.id,title:mkSel.title,qty,total,buyer:currentUser,seller:mkSel.seller,delivery:d,status:'HELD',time:new Date().toLocaleString()}; await putCloud('/orders/'+o.id,o); notifyTelegram('🛒 New order '+mkMoney(total)+': '+esc(o.title)); mkClose(); updateUI(); alert('Payment received. Track it under My orders.'); mkTab('orders');
