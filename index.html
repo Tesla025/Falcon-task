@@ -872,8 +872,9 @@ async function doMoolreDeposit(){
     try{ await patchListItem('deposits',dLight); await patchUser(currentUser); }catch(e){}
     let code=(j&&j.code)||'';
     let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
-    if(j && (j.status==1 || j.status==='if(code==='TP14'){
-  st.innerText='📱 OTP sent to '+num+'. Check SMS, enter OTP. Ref: '+externalref;
+    if(j && (j.status==1 || j.status==='
+  if(code==='TP14'){
+   st.innerText='📱 OTP sent to '+num+'. Check SMS, enter OTP. Ref: '+externalref;
   let otp = prompt('Enter the OTP Moolre sent to '+num+' by SMS:');
   if(!otp) return;
 
