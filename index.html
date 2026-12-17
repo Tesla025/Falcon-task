@@ -562,14 +562,25 @@ const DB_URL = "https://falcon-task-default-rtdb.firebaseio.com".replace(/\/$/,'
 const DB_PATH = "/falconTaskDB";
 const WA_NUMBER = "233547065660"; const WA_DISPLAY = "0547065660";
 
-/* ========== MOOLRE + TELEGRAM ========== */
-// Credentials belong only in Vercel Environment Variables, never in this file.
-// Browser requests use the Vercel serverless route.
-const MOOLRE_API = "/api/moolre";
+/* ========== MOOLRE PAYMENT (public key only — browser safe) ========== */
+// Moolre credentials stay on the Vercel server in environment variables.
+const MOOLRE_ACCOUNT = ""; // Server supplies the account number.
 
-// Telegram notifications are disabled in this browser-only file.
-// Add a protected server-side Telegram route before enabling notifications.
-async function notifyTelegram(message){ return; }
+/* ========== TELEGRAM NOTIFICATIONS ========== */
+/* REPLACE THESE WITH YOUR REAL BOT TOKEN + CHAT ID */
+const TG_BOT_TOKEN = ""; // Do not place Telegram secrets in browser code.
+const TG_CHAT_ID = "";
+
+async function notifyTelegram(text){
+  if(!TG_BOT_TOKEN || TG_BOT_TOKEN.includes("YOUR_") || !TG_CHAT_ID || TG_CHAT_ID.includes("YOUR_")) return;
+  try{
+    await fetch("https://api.telegram.org/bot"+TG_BOT_TOKEN+"/sendMessage",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({chat_id:TG_CHAT_ID, text:text, parse_mode:"HTML", disable_web_page_preview:true})
+    });
+  }catch(e){}
+}
 
 function openWhatsApp(text){ window.open('https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(text||'Hello Falcon Task, I need help'),'_blank'); }
 let DB={users:{},referrals:[],tasks:[],completions:[],deposits:[],wd:[],plans:[{name:'Plan 1',price:80,daily:1.5,days:80},{name:'Plan 2',price:150,daily:2.75,days:80}],savings:[],savingsByUser:{},bundles:[{id:'B1',net:'MTN',size:'1GB',price:4.5,active:true,cat:'MTN'},{id:'B2',net:'MTN',size:'2GB',price:8.5,active:true,cat:'MTN'},{id:'B3',net:'Telecel',size:'1GB',price:4.5,active:true,cat:'Telecel'},{id:'B4',net:'AirtelTigo',size:'1GB',price:4.5,active:true,cat:'AirtelTigo'}],dataOrders:[],adminFees:0};
@@ -706,7 +717,7 @@ async function confirmBuyDataMoolre(){
     let externalref='DATA-'+norm(currentUser).slice(0,16)+'-'+Date.now();
     dataLastRef=externalref; dataLastPrice=b.price;
     let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(Number(b.price).toFixed(2)),externalref:externalref,accountnumber:MOOLRE_ACCOUNT,reference:'Data '+b.net+' '+b.size};
-    let r=await fetch(MOOLRE_API+'/open/transact/payment',{method:'POST',headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},body:JSON.stringify(body)});
+    let r=await fetch('/api/moolre/payment',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
     let j=null; try{ j=await r.json(); }catch(e){}
     let code=(j&&j.code)||''; let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
     if(j && (j.status==1||j.status==='1')){
@@ -733,7 +744,7 @@ async function checkDataMoolre(){
   st.innerText='Checking...';
   try{
     let body={type:1,idtype:1,id:dataLastRef,accountnumber:MOOLRE_ACCOUNT};
-    let r=await fetch(MOOLRE_API+'/open/transact/status',{method:'POST',headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},body:JSON.stringify(body)});
+    let r=await fetch('/api/moolre/status',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
     let j=null; try{ j=await r.json(); }catch(e){}
     let ok=false, code=(j&&j.code)||'', data=j&&j.data;
     if(j && (j.status==1||j.status==='1')){
@@ -805,9 +816,10 @@ function moolrePhone(n){
   return n;
 }
 async function moolrePostPayment(body, extraHeaders={}){
-  const response=await fetch(MOOLRE_API+'/payment',{
+  const headers={'Content-Type':'application/json', ...extraHeaders};
+  const response=await fetch('/api/moolre/payment',{
     method:'POST',
-    headers:{'Content-Type':'application/json',...extraHeaders},
+    headers,
     body:JSON.stringify(body)
   });
   let result=null;
@@ -959,11 +971,14 @@ async function checkMoolreDeposit(){
   let st=document.getElementById('depStatus');
   st.innerText='Checking status for '+lastMoolreRef+'...';
   try{
-    // Status requests go through the Vercel server-side route.
-    let body={ type:1, idtype:1, id:lastMoolreRef };
-    let r=await fetch(MOOLRE_API+'/status',{
+    // Payment status endpoint (public key allowed for status in many setups)
+    let body={ type:1, idtype:1, id:lastMoolreRef, accountnumber:MOOLRE_ACCOUNT };
+    let r=await fetch('/api/moolre/status',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{
+        'Content-Type':'application/json',
+        
+      },
       body:JSON.stringify(body)
     });
     let j=null; try{ j=await r.json(); }catch(e){}
@@ -1343,12 +1358,11 @@ async function mkBuyMoolre(){
       accountnumber:MOOLRE_ACCOUNT,
       reference:'Falcon product '+mkSel.title
     };
-    let r=await fetch(MOOLRE_API+'/open/transact/payment',{
+    let r=await fetch('/api/moolre/payment',{
       method:'POST',
       headers:{
         'Content-Type':'application/json',
-        'X-API-USER':MOOLRE_USER,
-        'X-API-PUBKEY':MOOLRE_PUBKEY
+        
       },
       body:JSON.stringify(body)
     });
@@ -1385,12 +1399,11 @@ async function mkCheckMoolre(){
   st.innerText='Checking payment...';
   try{
     let body={ type:1, idtype:1, id:mkLastRef, accountnumber:MOOLRE_ACCOUNT };
-    let r=await fetch(MOOLRE_API+'/open/transact/status',{
+    let r=await fetch('/api/moolre/status',{
       method:'POST',
       headers:{
         'Content-Type':'application/json',
-        'X-API-USER':MOOLRE_USER,
-        'X-API-PUBKEY':MOOLRE_PUBKEY
+        
       },
       body:JSON.stringify(body)
     });
@@ -1588,9 +1601,9 @@ async function rsPayMoolre(){
       accountnumber:MOOLRE_ACCOUNT,
       reference:'Shop '+(rsShop&&rsShop.name?rsShop.name:'')+' '+b.net+' '+b.size
     };
-    let r=await fetch(MOOLRE_API+'/open/transact/payment',{
+    let r=await fetch('/api/moolre/payment',{
       method:'POST',
-      headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},
+      headers:{'Content-Type':'application/json',},
       body:JSON.stringify(body)
     });
     let j=null; try{ j=await r.json(); }catch(e){}
@@ -1624,9 +1637,9 @@ async function rsCheckMoolre(){
   st.innerText='Checking payment...';
   try{
     let body={ type:1, idtype:1, id:rsLastRef, accountnumber:MOOLRE_ACCOUNT };
-    let r=await fetch(MOOLRE_API+'/open/transact/status',{
+    let r=await fetch('/api/moolre/status',{
       method:'POST',
-      headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},
+      headers:{'Content-Type':'application/json',},
       body:JSON.stringify(body)
     });
     let j=null; try{ j=await r.json(); }catch(e){}
@@ -1761,7 +1774,7 @@ async function agOrderMoolre(){
     let externalref='AG-'+p.id+'-'+Date.now(); agLastRef=externalref;
     let total=Math.round(price*qty*100)/100;
     let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(total.toFixed(2)),externalref:externalref,accountnumber:MOOLRE_ACCOUNT,reference:'Product '+p.title};
-    let r=await fetch(MOOLRE_API+'/open/transact/payment',{method:'POST',headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},body:JSON.stringify(body)});
+    let r=await fetch('/api/moolre/payment',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
     let j=null; try{ j=await r.json(); }catch(e){}
     if(j && (j.status==1||j.status==='1')){
       let o={id:'O'+Date.now(),pid:p.id,title:p.title,qty,total,buyer:'guest-'+d.phone,seller:p.seller,delivery:d,status:'MOOLRE_PENDING',guest:true,payer,agent:AG_SLUG,agentUser:sh.owner,commission:Math.round(c*qty*100)/100,time:new Date().toLocaleString(),externalref,moolre:true};
@@ -1782,7 +1795,7 @@ async function agCheckMoolre(){
   let st=document.getElementById('agPayStatus'); st.innerText='Checking...';
   try{
     let body={type:1,idtype:1,id:agLastRef,accountnumber:MOOLRE_ACCOUNT};
-    let r=await fetch(MOOLRE_API+'/open/transact/status',{method:'POST',headers:{'Content-Type':'application/json','X-API-USER':MOOLRE_USER,'X-API-PUBKEY':MOOLRE_PUBKEY},body:JSON.stringify(body)});
+    let r=await fetch('/api/moolre/status',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
     let j=null; try{ j=await r.json(); }catch(e){}
     let ok=false, code=(j&&j.code)||'', data=j&&j.data;
     if(j && (j.status==1||j.status==='1')){
