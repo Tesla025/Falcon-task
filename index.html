@@ -564,7 +564,6 @@ const WA_NUMBER = "233547065660"; const WA_DISPLAY = "0547065660";
 
 /* ========== MOOLRE PAYMENT (public key only — browser safe) ========== */
 // Moolre credentials stay on the Vercel server in environment variables.
-const MOOLRE_ACCOUNT = ""; // Server supplies the account number.
 
 /* ========== TELEGRAM NOTIFICATIONS ========== */
 /* REPLACE THESE WITH YOUR REAL BOT TOKEN + CHAT ID */
@@ -716,7 +715,7 @@ async function confirmBuyDataMoolre(){
   try{
     let externalref='DATA-'+norm(currentUser).slice(0,16)+'-'+Date.now();
     dataLastRef=externalref; dataLastPrice=b.price;
-    let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(Number(b.price).toFixed(2)),externalref:externalref,accountnumber:MOOLRE_ACCOUNT,reference:'Data '+b.net+' '+b.size};
+    let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(Number(b.price).toFixed(2)),externalref:externalref,reference:'Data '+b.net+' '+b.size};
     let r=await fetch('/api/moolre/payment',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
     let j=null; try{ j=await r.json(); }catch(e){}
     let code=(j&&j.code)||''; let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
@@ -743,7 +742,7 @@ async function checkDataMoolre(){
   let st=document.getElementById('dataPayStatus');
   st.innerText='Checking...';
   try{
-    let body={type:1,idtype:1,id:dataLastRef,accountnumber:MOOLRE_ACCOUNT};
+    let body={type:1,idtype:1,id:dataLastRef,};
     let r=await fetch('/api/moolre/status',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
     let j=null; try{ j=await r.json(); }catch(e){}
     let ok=false, code=(j&&j.code)||'', data=j&&j.data;
@@ -870,7 +869,7 @@ async function doMoolreDeposit(){
     payer:num,
     amount:String(amt.toFixed(2)),
     externalref,
-    accountnumber:MOOLRE_ACCOUNT,
+    
     reference:'Falcon Task deposit '+currentUser
   };
 
@@ -972,7 +971,7 @@ async function checkMoolreDeposit(){
   st.innerText='Checking status for '+lastMoolreRef+'...';
   try{
     // Payment status endpoint (public key allowed for status in many setups)
-    let body={ type:1, idtype:1, id:lastMoolreRef, accountnumber:MOOLRE_ACCOUNT };
+    let body={ type:1, idtype:1, id:lastMoolreRef,  };
     let r=await fetch('/api/moolre/status',{
       method:'POST',
       headers:{
@@ -1355,7 +1354,7 @@ async function mkBuyMoolre(){
       payer:payer,
       amount:String(total.toFixed(2)),
       externalref:externalref,
-      accountnumber:MOOLRE_ACCOUNT,
+      
       reference:'Falcon product '+mkSel.title
     };
     let r=await fetch('/api/moolre/payment',{
@@ -1398,7 +1397,7 @@ async function mkCheckMoolre(){
   let st=document.getElementById('mkPayStatus');
   st.innerText='Checking payment...';
   try{
-    let body={ type:1, idtype:1, id:mkLastRef, accountnumber:MOOLRE_ACCOUNT };
+    let body={ type:1, idtype:1, id:mkLastRef,  };
     let r=await fetch('/api/moolre/status',{
       method:'POST',
       headers:{
@@ -1598,7 +1597,7 @@ async function rsPayMoolre(){
       type:1, channel:net, currency:'GHS', payer:payer,
       amount:String(Number(price).toFixed(2)),
       externalref:externalref,
-      accountnumber:MOOLRE_ACCOUNT,
+      
       reference:'Shop '+(rsShop&&rsShop.name?rsShop.name:'')+' '+b.net+' '+b.size
     };
     let r=await fetch('/api/moolre/payment',{
@@ -1636,7 +1635,7 @@ async function rsCheckMoolre(){
   let st=document.getElementById('rsPayStatus');
   st.innerText='Checking payment...';
   try{
-    let body={ type:1, idtype:1, id:rsLastRef, accountnumber:MOOLRE_ACCOUNT };
+    let body={ type:1, idtype:1, id:rsLastRef,  };
     let r=await fetch('/api/moolre/status',{
       method:'POST',
       headers:{'Content-Type':'application/json',},
@@ -1773,7 +1772,7 @@ async function agOrderMoolre(){
   try{
     let externalref='AG-'+p.id+'-'+Date.now(); agLastRef=externalref;
     let total=Math.round(price*qty*100)/100;
-    let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(total.toFixed(2)),externalref:externalref,accountnumber:MOOLRE_ACCOUNT,reference:'Product '+p.title};
+    let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(total.toFixed(2)),externalref:externalref,reference:'Product '+p.title};
     let r=await fetch('/api/moolre/payment',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
     let j=null; try{ j=await r.json(); }catch(e){}
     if(j && (j.status==1||j.status==='1')){
@@ -1794,7 +1793,7 @@ async function agCheckMoolre(){
   if(!agLastRef||!agLastOrder) return alert('Start payment first');
   let st=document.getElementById('agPayStatus'); st.innerText='Checking...';
   try{
-    let body={type:1,idtype:1,id:agLastRef,accountnumber:MOOLRE_ACCOUNT};
+    let body={type:1,idtype:1,id:agLastRef,};
     let r=await fetch('/api/moolre/status',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
     let j=null; try{ j=await r.json(); }catch(e){}
     let ok=false, code=(j&&j.code)||'', data=j&&j.data;
