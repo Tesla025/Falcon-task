@@ -448,11 +448,37 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 </div>
 
 <div id="page-wallet" class="hidden"><button class="backBtn" onclick="goBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>BACK</button>
-<div class="cardDark"><b style="font-size:15px">💰 Wallet</b><p style="color:#A39A8C;font-size:11px">Balance: GH₵ <span id="walletBal">0.00</span> • Auto in 15s • Min GH₵10</p>
+<div class="cardDark"><b style="font-size:15px">💰 Wallet</b><p style="color:#A39A8C;font-size:11px">Balance: GH₵ <span id="walletBal">0.00</span> • Pay with Moolre • Min GH₵1</p>
 <div class="walletTabs"><button class="walletTab active" id="wTab-deposit" onclick="setWalletTab('deposit')">💰 Deposit</button><button class="walletTab" id="wTab-withdraw" onclick="setWalletTab('withdraw')">💸 Withdraw</button></div>
 </div>
 <div id="wallet-deposit">
-<div class="card"><h3 style="margin:0 0 5px;font-size:14px">💰 Deposit - Auto Credit in 15s</h3><div class="payBox"><b>Send To:</b><br>Telecel - <b>0506488726</b><br>Name: <b>Amponsah Derrick</b><br><small>After you send, fill below + proof</small></div><div class="autoBox"><b>⚡ AUTO:</b> Fill ALL + proof → 15s → Auto credit.</div><div class="warn"><b>⚠️ FAKE = REVERSE + SUSPENSION!</b><br><label><input type="checkbox" id="agreeFakeWarn" style="width:auto"> I understand</label></div><input id="depAmt" type="number" placeholder="Amount You Paid GH₵"><input id="depName" placeholder="Your MoMo Name"><input id="depNum" placeholder="Your MoMo Number"><input id="depProof" type="file" accept="image/*"><img id="depPreview" class="thumb hidden" style="width:80px;height:80px"><button class="btn btn-green" id="depBtn" onclick="doDeposit()">Submit Proof - Auto Credit in 15s</button><div id="depStatus"></div><div id="depCount" class="countBox hidden">Checking... 15s</div><button class="btn btn-wa" onclick="openWhatsApp('Hello, my deposit has not credited')">💬 Deposit Delay?</button></div>
+<div class="card"><h3 style="margin:0 0 5px;font-size:14px">💰 Deposit with Moolre</h3>
+<p class="small" style="margin:0 0 8px">Enter amount + your MoMo number. A payment prompt will be sent to your phone. Approve it to complete the deposit.</p>
+<div class="autoBox"><b>⚡ Moolre:</b> Prompt goes to your phone (MTN / Telecel / AT). Approve with PIN.</div>
+<input id="depAmt" type="number" min="1" step="0.01" placeholder="Amount GH₵ (min 1)">
+<input id="depNum" type="tel" inputmode="numeric" placeholder="Your MoMo number e.g. 0501234567" maxlength="10">
+<select id="depNet">
+  <option value="MTN">MTN Mobile Money</option>
+  <option value="TELECEL">Telecel Cash</option>
+  <option value="AT">AirtelTigo / AT Money</option>
+</select>
+<button class="btn btn-green" id="depBtn" onclick="doMoolreDeposit()">📱 Send Payment Prompt</button>
+<div id="depStatus" class="small" style="margin-top:6px"></div>
+<div id="depCount" class="countBox hidden">Waiting for approval...</div>
+<div class="warn" style="margin-top:8px"><b>Note:</b> After you approve on your phone, tap <b>I have paid — Check status</b>. Admin can also credit you if needed.</div>
+<button class="btn" id="depCheckBtn" onclick="checkMoolreDeposit()" style="display:none">✅ I have paid — Check status</button>
+<button class="btn2" onclick="toggleManualDeposit()">Use old manual proof instead</button>
+<button class="btn btn-wa" onclick="openWhatsApp('Hello, my Moolre deposit has not credited')">💬 Deposit help?</button>
+</div>
+<div id="manualDepositBox" class="card hidden">
+<h3 style="margin:0 0 5px;font-size:14px">Manual proof (backup)</h3>
+<div class="payBox"><b>Send To:</b><br>Telecel - <b>0506488726</b><br>Name: <b>Amponsah Derrick</b></div>
+<input id="depName" placeholder="Your MoMo Name">
+<input id="depProof" type="file" accept="image/*">
+<img id="depPreview" class="thumb hidden" style="width:80px;height:80px">
+<label class="small"><input type="checkbox" id="agreeFakeWarn" style="width:auto"> I understand fake = reverse + suspension</label>
+<button class="btn btn-green" onclick="doDeposit()">Submit Proof</button>
+</div>
 </div>
 <div id="wallet-withdraw" class="hidden">
 <div class="card"><h3 style="margin:0 0 5px;font-size:14px">💸 Withdraw - Min GH₵10</h3><input id="wdAmt" type="number" placeholder="Amount GH₵ (min 10)"><input id="wdName" placeholder="MoMo Name"><input id="wdNum" placeholder="MoMo Number"><button class="btn btn-green" onclick="doWithdraw()">Request Withdraw</button><div id="wdStatus"></div><div id="myWd"></div><button class="btn btn-wa" onclick="openWhatsApp('Hello, my withdrawal has not come')">💬 Withdraw Delay?</button></div>
@@ -517,6 +543,13 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 const DB_URL = "https://falcon-task-default-rtdb.firebaseio.com".replace(/\/$/,'');
 const DB_PATH = "/falconTaskDB";
 const WA_NUMBER = "233547065660"; const WA_DISPLAY = "0547065660";
+
+/* ========== MOOLRE PAYMENT (public key only — browser safe) ========== */
+const MOOLRE_USER = "tesla025";
+const MOOLRE_PUBKEY = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyaWQiOjEwOTA1OSwid2FsbGV0aWQiOiI3MTk1MCIsImV4cCI6MTk1NjUyNzk5OX0.OEhuxEIdAlZfNgM2FZO6e8f3tXXd9I57dNKAe02Cejo";
+const MOOLRE_ACCOUNT = "10905906071950";
+const MOOLRE_EMAIL = "Amponsahzu@gmail.com";
+const MOOLRE_API = "https://api.moolre.com";
 
 /* ========== TELEGRAM NOTIFICATIONS ========== */
 /* REPLACE THESE WITH YOUR REAL BOT TOKEN + CHAT ID */
@@ -676,7 +709,155 @@ async function editBundlePrice(id){ let b=allBundles().find(x=>x.id===id); if(!b
 async function deleteBundle(id){ if(!confirm('Delete bundle?')) return; DB.bundles=DB.bundles.filter(x=>x.id!==id); try{ await patchCloud('',{bundles:DB.bundles}); }catch(e){} saveLocal(); renderAdmin(); }
 async function markDataSent(id){ let o=allDataOrders().find(x=>x.id===id); if(!o) return; if(!confirm('You don send '+o.net+' '+o.size+' to '+o.phone+'?')) return; if(o.net==='CHECKER'){ let pin=prompt('Enter Serial and PIN for the customer'); if(!pin) return; o.pin=pin.trim(); } o.status='SENT'; await rsPay(o,1); if(o.guest){ await patchListItem('dataOrders',o); renderAdmin(); window.open('https://wa.me/233'+String(o.phone).slice(1)+'?text='+encodeURIComponent('Your '+o.net+' '+o.size+' order is done.'+(o.pin?' '+o.pin:'')),'_blank'); return; } try{ let su=await getCloud('/users/'+safeKey(o.user)); if(su&&su.id)DB.users[o.user]=su; }catch(e){} let u=fixUser(o.user); let uu=toArr(u.dataOrders).find(x=>x.id===id); if(uu){ uu.status='SENT'; if(o.pin) uu.pin=o.pin; } if(!o.rewardRedeem&&!o.pointsAwarded){u.rewardPoints=(Number(u.rewardPoints)||0)+10;o.pointsAwarded=true;} await patchUser(o.user); await patchListItem('dataOrders',o); notifyTelegram("✅ <b>Data Sent</b>\\n"+esc(o.net)+" "+esc(o.size)+" to "+esc(o.phone)+"\\nUser: "+esc(o.user)+(o.rewardRedeem?"\\n🎁 Reward redemption":"\\n🏆 +10 reward points")); renderAdmin();if(norm(currentUser)===norm(o.user)){updateUI();renderBundles();} }
 async function refundData(id){ let o=allDataOrders().find(x=>x.id===id); if(!o) return; if(o.guest) return rsReject(o); if(!confirm('Refund GH₵'+o.price+' to '+o.user+'?')) return; o.status='REFUNDED'; await rsPay(o,-1); try{ let su=await getCloud('/users/'+safeKey(o.user)); if(su&&su.id)DB.users[o.user]=su; }catch(e){} let u=fixUser(o.user); u.balance=Math.round((u.balance+o.price)*100)/100; if(o.rewardRedeem&&o.pointsSpent&&!o.pointsRestored){u.rewardPoints=(Number(u.rewardPoints)||0)+Number(o.pointsSpent);o.pointsRestored=true;} let uu=toArr(u.dataOrders).find(x=>x.id===id); if(uu) uu.status='REFUNDED'; await patchUser(o.user); await patchListItem('dataOrders',o); notifyTelegram("↩️ <b>Data Refunded</b>\nGH₵"+o.price+" to "+esc(o.user)); renderAdmin(); }
-document.getElementById('depProof').addEventListener('change',function(){let f=this.files[0]; if(!f)return; compressImage(f,function(small){ depProofImg=small; let p=document.getElementById('depPreview'); p.src=small; p.classList.remove('hidden'); });});
+;(function(){let el=document.getElementById('depProof'); if(!el)return; el.addEventListener('change',function(){let f=this.files[0]; if(!f)return; compressImage(f,function(small){ depProofImg=small; let p=document.getElementById('depPreview'); if(p){p.src=small; p.classList.remove('hidden');} });});})();
+
+/* ========== MOOLRE DIRECT DEPOSIT ========== */
+let lastMoolreRef = '';
+let lastMoolreAmt = 0;
+function toggleManualDeposit(){
+  let b=document.getElementById('manualDepositBox');
+  if(b) b.classList.toggle('hidden');
+}
+function moolreChannel(v){
+  v=(v||'').toUpperCase();
+  if(v==='TELECEL'||v==='VODAFONE') return 'TELECEL';
+  if(v==='AT'||v==='AIRTELTIGO'||v==='TIGO') return 'AT';
+  return 'MTN';
+}
+function moolrePhone(n){
+  n=String(n||'').replace(/\D/g,'');
+  if(n.length===12 && n.startsWith('233')) n='0'+n.slice(3);
+  if(n.length===9 && (n[0]==='2'||n[0]==='5')) n='0'+n;
+  return n;
+}
+async function doMoolreDeposit(){
+  if(!currentUser) return alert('Login first');
+  let amt=Math.round(parseFloat(document.getElementById('depAmt').value||0)*100)/100;
+  let num=moolrePhone(document.getElementById('depNum').value);
+  let net=moolreChannel(document.getElementById('depNet').value);
+  if(!(amt>=1)) return alert('Enter amount (min GH₵1)');
+  if(!/^0\d{9}$/.test(num)) return alert('Enter a valid 10-digit MoMo number starting with 0');
+  let btn=document.getElementById('depBtn');
+  let st=document.getElementById('depStatus');
+  let ce=document.getElementById('depCount');
+  btn.disabled=true; btn.innerText='⏳ Sending prompt...';
+  st.innerText='';
+  let externalref='DEP-'+norm(currentUser).slice(0,20)+'-'+Date.now();
+  lastMoolreRef=externalref; lastMoolreAmt=amt;
+  try{
+    let body={
+      type:1,
+      channel:net,
+      currency:'GHS',
+      payer:num,
+      amount:String(amt.toFixed(2)),
+      externalref:externalref,
+      accountnumber:MOOLRE_ACCOUNT,
+      reference:'Falcon Task deposit '+currentUser
+    };
+    let r=await fetch(MOOLRE_API+'/open/transact/payment',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-API-USER':MOOLRE_USER,
+        'X-API-PUBKEY':MOOLRE_PUBKEY
+      },
+      body:JSON.stringify(body)
+    });
+    let j=null;
+    try{ j=await r.json(); }catch(e){}
+    // Save pending deposit locally / Firebase
+    let depId=Date.now();
+    let d={id:depId,user:currentUser,amt,name:'',num,net,status:'MOOLRE_PENDING',autoCredited:false,time:new Date().toLocaleString(),externalref,moolre:true,moolreResp:j};
+    let u=fixUser(currentUser);
+    let dLight={id:depId,user:currentUser,amt,num,net,status:'MOOLRE_PENDING',autoCredited:false,time:d.time,externalref,moolre:true,hasProof:false};
+    u.deposits.unshift(dLight); DB.deposits.unshift(dLight); saveLocal();
+    try{ await patchListItem('deposits',dLight); await patchUser(currentUser); }catch(e){}
+    let code=(j&&j.code)||'';
+    let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
+    if(j && (j.status==1 || j.status==='1')){
+      if(code==='TP14'){
+        st.innerText='📱 OTP sent to '+num+'. Check SMS, then try again if needed. Ref: '+externalref;
+        toast('OTP required — check your SMS');
+      } else {
+        st.innerText='✅ Prompt sent to '+num+' ('+net+'). Approve on your phone. Ref: '+externalref;
+        toast('Approve the payment on your phone');
+        if(ce){ ce.classList.remove('hidden'); ce.innerText='Approve on phone, then tap Check status'; }
+        let cb=document.getElementById('depCheckBtn'); if(cb) cb.style.display='block';
+      }
+      notifyTelegram('💳 <b>Moolre Deposit Started</b>\\nUser: '+esc(currentUser)+'\\nGH₵'+amt.toFixed(2)+'\\n'+esc(num)+' '+net+'\\nRef: '+esc(externalref)+'\\nCode: '+esc(code));
+    } else {
+      st.innerText='❌ '+(msg||('Request failed ('+r.status+')'))+'. Ref: '+externalref;
+      if(String(msg).toLowerCase().includes('cors') || r.type==='opaque'){
+        st.innerText+=' Possible CORS block from browser. You may need a small proxy/backend.';
+      }
+      toast('Could not send prompt');
+    }
+  }catch(err){
+    st.innerText='❌ Network/CORS error: '+(err&&err.message?err.message:err)+'. Browser may block direct calls to Moolre. A small backend proxy is then required.';
+    toast('Network error');
+    console.error(err);
+  } finally {
+    btn.disabled=false; btn.innerText='📱 Send Payment Prompt';
+  }
+}
+async function checkMoolreDeposit(){
+  if(!lastMoolreRef) return alert('Start a deposit first');
+  let st=document.getElementById('depStatus');
+  st.innerText='Checking status for '+lastMoolreRef+'...';
+  try{
+    // Payment status endpoint (public key allowed for status in many setups)
+    let body={ type:1, idtype:1, id:lastMoolreRef, accountnumber:MOOLRE_ACCOUNT };
+    let r=await fetch(MOOLRE_API+'/open/transact/status',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-API-USER':MOOLRE_USER,
+        'X-API-PUBKEY':MOOLRE_PUBKEY
+      },
+      body:JSON.stringify(body)
+    });
+    let j=null; try{ j=await r.json(); }catch(e){}
+    console.log('Moolre status', j);
+    // Heuristic: success codes often include PV05, PV02, TR08, status 1 + successful message
+    let ok=false;
+    let code=(j&&j.code)||'';
+    let data=j&&j.data;
+    if(j && (j.status==1||j.status==='1')){
+      if(data && (data.txstatus==1 || data.txstatus==='1' || data.status==1 || data.status==='SUCCESS' || data.status==='PAID')) ok=true;
+      if(['PV05','PV02','TR08','OBGH01','P01'].includes(String(code))) ok=true;
+      let msg=String((Array.isArray(j.message)?j.message.join(' '):j.message)||'').toLowerCase();
+      if(msg.includes('success')||msg.includes('successful')||msg.includes('paid')) ok=true;
+    }
+    if(ok){
+      // Credit once
+      let deps=allDeposits().filter(d=>d.user===currentUser && d.externalref===lastMoolreRef && !d.autoCredited);
+      if(!deps.length){
+        // create if missing
+        let depId=Date.now();
+        let d={id:depId,user:currentUser,amt:lastMoolreAmt,num:'',status:'MOOLRE_PAID',autoCredited:true,time:new Date().toLocaleString(),externalref:lastMoolreRef,moolre:true};
+        fixUser(currentUser).deposits.unshift(d); DB.deposits.unshift(d);
+        deps=[d];
+      }
+      for(let d of deps){
+        d.status='MOOLRE_PAID'; d.autoCredited=true;
+        let u=fixUser(d.user);
+        u.balance=Math.round((Number(u.balance||0)+Number(d.amt))*100)/100;
+        await patchUser(d.user); await patchListItem('deposits',d);
+      }
+      saveLocal(); updateUI();
+      st.innerText='✅ Payment confirmed. GH₵'+lastMoolreAmt.toFixed(2)+' credited.';
+      toast('Deposit credited');
+      notifyTelegram('✅ <b>Moolre Deposit Credited</b>\\n'+esc(currentUser)+' +GH₵'+lastMoolreAmt.toFixed(2)+'\\nRef: '+esc(lastMoolreRef));
+    } else {
+      st.innerText='⏳ Not confirmed yet. Approve on your phone, wait a few seconds, then check again. Code: '+code;
+      toast('Still pending');
+    }
+  }catch(err){
+    st.innerText='Could not check status from browser: '+(err&&err.message?err.message:err)+'. Contact admin with your ref: '+lastMoolreRef;
+  }
+}
+
 async function doDeposit(){ let agree=document.getElementById('agreeFakeWarn'); if(agree&&!agree.checked) return alert('⚠️ Tick the box'); let amt=parseFloat(document.getElementById('depAmt').value||0); let name=document.getElementById('depName').value.trim(); let num=document.getElementById('depNum').value.trim(); if(!amt||amt<=0) return alert('❌ Enter Amount'); if(!name) return alert('❌ Enter MoMo Name'); if(!num) return alert('❌ Enter MoMo Number'); if(!depProofImg) return alert('❌ Upload Proof'); if(!confirm('⚠️ FAKE = REVERSE + SUSPENSION!\nDid you really pay GH₵'+amt+'?')) return; let depId=Date.now(); let proofCopy=depProofImg; let d={id:depId,user:currentUser,amt,name,num,proofImg:proofCopy,status:'PENDING_AUTO',autoCredited:false,time:new Date().toLocaleString()}; let u=fixUser(currentUser); let dLight={id:depId,user:currentUser,amt,name,num,status:'PENDING_AUTO',autoCredited:false,time:d.time,hasProof:true}; u.deposits.unshift(dLight); DB.deposits.unshift(dLight); saveLocal(); let ok=await patchListItem('deposits',d); await patchUser(currentUser); document.getElementById('depStatus').innerText='⏳ Saved '+(ok?'to Server ✅':'locally')+' - Auto-crediting in 15s...'; let ce=document.getElementById('depCount'); ce.classList.remove('hidden'); let left=15; ce.innerText='Auto-crediting in... '+left+'s';
   notifyTelegram("💳 <b>New Deposit</b>\nUser: "+esc(currentUser)+"\nAmount: GH₵"+amt+"\nName: "+esc(name)+"\nNumber: "+esc(num));
   let timer=setInterval(async function(){ left--; if(left<=0){ clearInterval(timer); let dep=toArr(DB.deposits).find(x=>x.id===depId); if(dep && !dep.autoCredited){ dep.status='AUTO_APPROVED'; dep.autoCredited=true; let uu=fixUser(dep.user); uu.balance=Math.round((uu.balance+dep.amt)*100)/100; let ud=toArr(uu.deposits).find(x=>x.id===depId); if(ud){ud.status='AUTO_APPROVED'; ud.autoCredited=true;} saveLocal(); await patchUser(dep.user); await patchListItem('deposits',{...dep,proofImg:proofCopy}); updateUI(); ce.innerText='✅ Auto-Credited! GH₵'+dep.amt; notifyTelegram("✅ <b>Deposit Auto-Credited</b>\n"+esc(dep.user)+" +GH₵"+dep.amt); alert('✅ Auto-Credited! GH₵'+dep.amt+' don enter!'); } } else { ce.innerText='Auto-crediting in... '+left+'s'; } },1000); depProofImg=''; document.getElementById('depPreview').classList.add('hidden'); document.getElementById('depPreview').src=''; document.getElementById('depProof').value=''; ['depAmt','depName','depNum'].forEach(id=>{let e=document.getElementById(id); if(e)e.value='';}); }
