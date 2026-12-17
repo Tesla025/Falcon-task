@@ -418,9 +418,9 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 </div>
 
 <div id="page-spin" class="hidden"><button class="backBtn" onclick="goBack()">BACK</button>
-<div class="card" style="text-align:center"><h3>Spin &amp; Win</h3><div style="font-size:24px">▼</div><div id="spWheel" style="width:200px;height:200px;margin:0 auto;border-radius:50%;border:5px solid #FFD000;background:repeating-conic-gradient(#FFD000 0 30deg,#1C1916 0 60deg);transition:transform 4s cubic-bezier(.15,.7,.1,1)"></div><h3 id="spResult"></h3><p class="small" id="spInfo"></p><button class="btn btn-green" id="spBtn" onclick="spinNow()">Spin</button></div></div>
+<div class="card" style="text-align:center"><h3>Spin &amp; Win</h3><div style="font-size:24px">▼</div><div id="spWheel" style="width:260px;height:260px;margin:0 auto"></div><h3 id="spResult"></h3><p class="small" id="spInfo"></p><button class="btn btn-green" id="spBtn" onclick="spinNow()">Spin</button></div></div>
 <div id="page-chat" class="hidden"><button class="backBtn" onclick="goBack()">BACK</button>
-<div class="card"><b>Start a chat</b><input id="chTo" placeholder="Their phone number or Gmail"><button class="btn" onclick="chStart(document.getElementById('chTo').value.trim().toLowerCase())">Chat</button></div><div id="chList"></div></div>
+<input id="chFind" placeholder="🔍 Search" oninput="chFilter()"><div id="chList"></div></div>
 <div id="page-market" class="hidden"><button class="backBtn" onclick="goBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>BACK</button>
 <div class="tabs"><button class="tabBtn active" id="mk-shop" onclick="mkTab('shop')">Shop</button><button class="tabBtn" id="mk-sell" onclick="mkTab('sell')">Sell</button><button class="tabBtn" id="mk-orders" onclick="mkTab('orders')">My orders</button><button class="tabBtn" id="mk-sales" onclick="mkTab('sales')">My sales</button></div>
 <div id="mkForm" class="card hidden"></div><div id="mkList"></div></div>
@@ -992,23 +992,37 @@ const spDay=()=>new Date().toISOString().slice(0,10);
 const spCfg=async()=>Object.assign({},SP_DEF,await getCloud('/spinCfg'));
 const spRand=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 const spText=(i,t)=>document.getElementById(i).innerText=t;
-async function spLoad(){ try{ let c=await spCfg(); spText('spResult',''); spText('spInfo',c.on?'Chance of winning: '+c.chance+'% per spin. Prizes: GH₵'+c.prizes.join(', GH₵')+'. '+(c.price>0?'GH₵'+c.price+' per spin':'Free')+', '+c.limit+' spin(s) a day.':'The game is closed now.'); document.getElementById('spBtn').disabled=!c.on; }catch(e){ spText('spInfo','Check your network.'); } }
-async function spinNow(){ if(spBusy||!currentUser)return; spBusy=true; let day=spDay(), mine='/spins/'+day+'/'+safeKey(currentUser), paid=0;
- try{ let c=await spCfg(); if(!c.on)return alert('The game is closed');
-  let left=c.budget-Number(await getCloud('/spinPaid/'+day)||0); if(!c.prizes.some(x=>x<=left))return alert("Today's prizes are finished. Come back tomorrow.");
-  if(!await mkTx(mine,v=>(v||0)<c.limit?(v||0)+1:undefined))return alert('No spins left today');
-  if(c.price>0){ if(!await mkWallet(currentUser,-c.price)){ await mkTx(mine,v=>v-1); return alert('Wallet balance too low'); } paid=c.price; }
+function spDraw(prizes){ let labels=prizes.flatMap(x=>['GH₵'+Number(x),'Try again']), a=360/labels.length, pt=d=>(96*Math.sin(d*Math.PI/180)).toFixed(2)+' '+(-96*Math.cos(d*Math.PI/180)).toFixed(2);
+ document.getElementById('spWheel').innerHTML='<svg viewBox="-100 -100 200 200" width="260" height="260">'+labels.map((t,i)=>'<path d="M0 0L'+pt(i*a)+'A96 96 0 0 1 '+pt((i+1)*a)+'Z" fill="'+(i%2?'#1C1916':'#FFD000')+'" stroke="#FFD000"/><text transform="rotate('+((i+.5)*a-90)+')" x="90" y="3" text-anchor="end" font-size="'+(labels.length>12?7:9)+'" font-weight="bold" fill="'+(i%2?'#F4EFE6':'#111')+'">'+t+'</text>').join('')+'</svg>'; }
+async function spLoad(){ try{ let c=await spCfg(); spDraw(c.prizes); spText('spResult',''); spText('spInfo',c.on?'Chance of winning: '+c.chance+'% per spin. '+(c.price>0?'GH₵'+c.price+' per spin':'Free')+', '+c.limit+' spin(s) a day.':'The game is closed now.'); document.getElementById('spBtn').disabled=!c.on; }catch(e){ spText('spInfo','Check your network.'); } }
+async function spinNow(){ if(spBusy||!currentUser)return; spBusy=true; let day=spDay(), mine='/spins/'+day+'/'+safeKey(currentUser), paid=0, w=document.getElementById('spWheel'), btn=document.getElementById('spBtn');
+ btn.disabled=true; spText('spResult','Spinning...'); w.style.transition='none'; let run=w.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:500,iterations:Infinity});
+ const stop=m=>{ run.cancel(); spText('spResult',m); };
+ try{ let [c,used]=await Promise.all([spCfg(),getCloud('/spinPaid/'+day)]); if(!c.on)return stop('The game is closed');
+  let left=c.budget-Number(used||0); if(!c.prizes.some(x=>x<=left))return stop("Today's prizes are finished");
+  if(!await mkTx(mine,v=>(v||0)<c.limit?(v||0)+1:undefined))return stop('No spins left today');
+  if(c.price>0){ if(!await mkWallet(currentUser,-c.price)){ await mkTx(mine,v=>v-1); return stop('Wallet balance too low'); } paid=c.price; }
   let win=0; if(spRand()*100<c.chance){ let list=c.prizes.filter(x=>x<=left), x=list[Math.floor(spRand()*list.length)]; if(await mkTx('/spinPaid/'+day,v=>(v||0)+x<=c.budget?(v||0)+x:undefined))win=x; }
-  if(win){ if(!await mkWallet(currentUser,win))throw new Error('wallet'); await putCloud('/spinLog/'+Date.now(),{user:currentUser,win,time:new Date().toLocaleString()}); }
-  spText('spResult','Spinning...'); spTurn+=1800+Math.floor(spRand()*360); document.getElementById('spWheel').style.transform='rotate('+spTurn+'deg)';
-  await new Promise(r=>setTimeout(r,4100)); spText('spResult',win?'🎉 You won GH₵'+win.toFixed(2):'No win this time'); updateUI();
- }catch(e){ alert('Something went wrong'+(paid?'. Contact admin about your GH₵'+paid:'')+'.'); }finally{ spBusy=false; } }
+  if(win){ if(!await mkWallet(currentUser,win))throw new Error('wallet'); putCloud('/spinLog/'+Date.now(),{user:currentUser,win,time:new Date().toLocaleString()}).catch(()=>{}); }
+  spDraw(c.prizes); let n=c.prizes.length*2, i=win?2*c.prizes.indexOf(win):2*Math.floor(spRand()*c.prizes.length)+1;
+  run.cancel(); w.style.transform='rotate(0deg)'; w.offsetWidth; w.style.transition='transform 2s cubic-bezier(.15,.7,.1,1)'; w.style.transform='rotate('+(1440-(i+.5)*360/n)+'deg)';
+  await new Promise(r=>setTimeout(r,2100)); spText('spResult',win?'🎉 You won GH₵'+win.toFixed(2):'No win this time'); updateUI();
+ }catch(e){ stop('Something went wrong'+(paid?'. Contact admin about your GH₵'+paid:'')); }finally{ spBusy=false; btn.disabled=false; } }
 async function spAdmin(){ try{ let c=await spCfg(); document.getElementById('spOn').checked=c.on; ['Chance','Price','Limit','Budget'].forEach(k=>document.getElementById('sp'+k).value=c[k.toLowerCase()]); document.getElementById('spPrizes').value=c.prizes.join(', '); let log=toArr(await getCloud('/spinLog')).slice(-20).reverse(); document.getElementById('spWinners').innerHTML=log.map(w=>esc(w.user)+': GH₵'+Number(w.win)+', '+esc(w.time)).join('<br>')||'No winners yet'; }catch(e){ alert('Could not load game settings'); } }
 async function spSave(){ let n=i=>Number(document.getElementById(i).value); let c={on:document.getElementById('spOn').checked,chance:n('spChance'),price:n('spPrice'),limit:n('spLimit'),budget:n('spBudget'),prizes:document.getElementById('spPrizes').value.split(',').map(Number).filter(x=>x>0)}; if(!(c.chance>0&&c.chance<=100)||!(c.price>=0)||!(c.limit>=1)||!(c.budget>=0)||!c.prizes.length)return alert('Check the values'); try{ await putCloud('/spinCfg',c); alert('Saved'); }catch(e){ alert('Not saved'); } }
 </script>
-<div id="chModal" class="menuPop"><div class="menuSheet"><b id="chHead"></b><p class="small">Admin can read all chats. Keep payments inside the app.</p>
-<div id="chMsgs" style="height:45vh;overflow-y:auto"></div><div id="chSend"><input id="chText" maxlength="500" placeholder="Message"><button class="btn btn-green" onclick="chPost()">Send</button>
-<div id="chOfferBox"><input id="chOffer" type="number" step="0.01" placeholder="Your price per item GH₵"><button class="btn" onclick="chPost(true)">Send offer</button></div></div><button class="btn" onclick="chClose()">Close</button></div></div>
+<style>
+#chModal{padding:0!important}#chModal .menuSheet{width:100%;max-width:430px;height:100vh;height:100dvh;max-height:100dvh!important;margin:0 auto;border-radius:0;padding:0!important;display:flex;flex-direction:column;background:#0B141A}
+.chBar{display:flex;gap:6px;align-items:center;padding:8px;background:#1F2C34}.chBar input{flex:1;border-radius:22px;margin:0}
+.chRound{flex-shrink:0;width:42px;height:42px;border-radius:50%;border:none;background:#00A884;color:#fff;font-weight:900;cursor:pointer}
+#chMsgs{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:5px}
+.bub{max-width:80%;padding:7px 10px;border-radius:10px;background:#1F2C34;align-self:flex-start;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}.bub.me{background:#005C4B;align-self:flex-end}.bub small{display:block;font-size:9px;opacity:.6;text-align:right}
+.chRow{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #222;cursor:pointer}.chAv{flex-shrink:0;width:44px;height:44px;border-radius:50%;background:#00A884;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+</style>
+<div id="chModal" class="menuPop"><div class="menuSheet"><div class="chBar"><button class="chRound" onclick="chClose()">←</button><b id="chHead"></b></div>
+<div class="small" style="text-align:center">Admin can read all chats</div><div id="chMsgs"></div>
+<div id="chSend"><div id="chOfferBox"><div class="chBar hidden" id="chOfferBar"><input id="chOffer" type="number" step="0.01" placeholder="Your price per item GH₵"><button class="chRound" onclick="chPost(true)">➤</button></div></div>
+<div class="chBar"><button class="chRound" id="chOfferBtn" onclick="document.getElementById('chOfferBar').classList.toggle('hidden')">₵</button><input id="chText" maxlength="500" placeholder="Message" onkeydown="if(event.key==='Enter')chPost()"><button class="chRound" onclick="chPost()">➤</button></div></div></div></div>
 <script>
 /* ===== CHAT ===== */
 let chId='', chData=null, chTimer=null;
@@ -1020,13 +1034,20 @@ async function chCreate(other,pid,title,seller){ let me=currentUser, id=chKey(me
 async function chStart(other){ if(!other||other===currentUser)return alert('Enter another user'); try{ if(other!=='admin'&&!await getCloud('/users/'+safeKey(other)+'/id'))return alert('No user found'); await chCreate(other==='admin'?'ADMIN':other,'','',''); }catch(e){ alert('Could not open chat'); } }
 async function chProduct(pid){ let p=MK.products.find(x=>x.id===pid); if(!p)return; try{ await chCreate(p.seller,p.id,p.title,p.seller); }catch(e){ alert('Could not open chat'); } }
 async function chDeal(p){ try{ let c=await getCloud('/chats/'+chKey(currentUser,p.seller,p.id)); let ok=toArr(c&&c.msgs).filter(m=>m.accepted&&m.from===currentUser&&m.offer>0); return ok.length?Number(ok[ok.length-1].offer):0; }catch(e){ return 0; } }
-async function chList(admin){ let box=document.getElementById(admin?'chAdmin':'chList'); box.innerHTML='<p class="small">Loading...</p>'; try{ let all; if(admin)all=Object.entries(await getCloud('/chats')||{}); else{ let ids=Object.keys(await getCloud('/chatIndex/'+safeKey(currentUser))||{}); all=await Promise.all(ids.map(async i=>[i,await getCloud('/chats/'+i)])); }
- box.innerHTML=all.filter(([i,c])=>c&&/^C[0-9a-f]+$/.test(i)).map(([i,c])=>{ let who=admin?c.aName+' ('+c.a+') and '+c.bName+' ('+c.b+')':(c.a===currentUser?c.bName:c.aName); let last=toArr(c.msgs).pop(); return '<div class="card" onclick="chOpen(\''+i+'\')"><b>'+mkE(who)+'</b><br><small>'+mkE(c.title)+'</small><p class="small">'+mkE(last?(last.offer?'Offer '+mkMoney(last.offer):last.text):'No messages yet')+'</p></div>'; }).join('')||'<p class="small">No chats yet.</p>'; }catch(e){ box.innerHTML='<p class="small">Could not load chats.</p>'; } }
+let chNames={};
+const chRow=(name,sub,click)=>'<div class="chRow" onclick="'+click+'"><div class="chAv">'+mkE(String(name||'U')[0].toUpperCase())+'</div><div><b>'+mkE(name)+'</b><div class="small">'+mkE(sub)+'</div></div></div>';
+function chFilter(){ let q=document.getElementById('chFind').value.toLowerCase(); document.querySelectorAll('#chList .chRow').forEach(r=>r.classList.toggle('hidden',!r.innerText.toLowerCase().includes(q))); }
+async function chUsers(){ let r=await fetch(mkUrl('/users')+'?shallow=true'); let ids=Object.keys(await r.json()||{}).map(safeDecode); await Promise.all(ids.filter(i=>!(i in chNames)).map(async i=>{ try{ chNames[i]=await getCloud('/users/'+safeKey(i)+'/name'); }catch(e){} })); return ids.filter(i=>chNames[i]&&i!==currentUser); }
+async function chList(admin){ let box=document.getElementById(admin?'chAdmin':'chList'); if(!box.innerHTML)box.innerHTML='<p class="small">Loading...</p>'; try{ let all; if(admin)all=Object.entries(await getCloud('/chats')||{}); else{ let ids=Object.keys(await getCloud('/chatIndex/'+safeKey(currentUser))||{}); all=await Promise.all(ids.map(async i=>[i,await getCloud('/chats/'+i)])); }
+ let lastId=c=>Object.keys(c.msgs||{}).pop()||''; all=all.filter(([i,c])=>c&&/^C[0-9a-f]+$/.test(i)).sort((x,y)=>lastId(y[1]).localeCompare(lastId(x[1])));
+ let html=all.map(([i,c])=>{ let who=admin?c.aName+' and '+c.bName:(c.a===currentUser?c.bName:c.aName); let m=toArr(c.msgs).pop(); return chRow(who,(c.title?c.title+': ':'')+(m?(m.offer?'Offer '+mkMoney(m.offer):m.text):''),"chOpen('"+i+"')"); }).join('');
+ if(!admin){ box.innerHTML=html; let have=all.filter(([i,c])=>!c.pid).map(([i,c])=>c.a===currentUser?c.b:c.a); let others=(await chUsers()).filter(u=>!have.includes(u)); if(!have.includes('ADMIN'))html+=chRow('Admin','Tap to chat',"chStart('admin')"); html+=others.map(u=>chRow(chNames[u],'Tap to chat',"chStart(decodeURIComponent('"+encodeURIComponent(u).replace(/'/g,'%27')+"'))")).join(''); }
+ box.innerHTML=html||'<p class="small">No chats yet.</p>'; if(!admin)chFilter(); }catch(e){ box.innerHTML='<p class="small">Could not load chats.</p>'; } }
 async function chLoad(){ let id=chId, c=await getCloud('/chats/'+id); if(!c||id!==chId)return; chData=c; let me=chMe(), mine=c.a===me||c.b===me;
  document.getElementById('chHead').innerText=(mine?(c.a===me?c.bName:c.aName):c.aName+' and '+c.bName)+(c.title?' - '+c.title:'');
- document.getElementById('chSend').classList.toggle('hidden',!mine); document.getElementById('chOfferBox').classList.toggle('hidden',!(c.pid&&c.seller!==me));
+ document.getElementById('chSend').classList.toggle('hidden',!mine); ['chOfferBox','chOfferBtn'].forEach(i=>document.getElementById(i).classList.toggle('hidden',!(c.pid&&c.seller!==me)));
  let box=document.getElementById('chMsgs'), down=box.scrollTop+box.clientHeight>=box.scrollHeight-20;
- box.innerHTML=Object.entries(c.msgs||{}).map(([k,m])=>'<div class="card" style="margin-'+(m.from===me?'left':'right')+':40px"><small>'+mkE(m.from===c.a?c.aName:c.bName)+', '+mkE(m.time)+'</small><br>'+(m.offer?'<b>Offer: '+mkMoney(m.offer)+'</b> '+(m.accepted?'✅ Accepted':(c.seller===me&&/^M\d+$/.test(k)?mkBtn('Accept offer',"chAccept('"+k+"')",'btn-green'):'Waiting')):mkE(m.text))+'</div>').join(''); if(down)box.scrollTop=box.scrollHeight; }
+ box.innerHTML=Object.entries(c.msgs||{}).map(([k,m])=>'<div class="bub'+(m.from===(mine?me:c.a)?' me':'')+'">'+(mine?'':'<b>'+mkE(m.from===c.a?c.aName:c.bName)+'</b><br>')+(m.offer?'<b>Offer: '+mkMoney(m.offer)+'</b><br>'+(m.accepted?'✅ Accepted':(c.seller===me&&/^M\d+$/.test(k)?mkBtn('Accept offer',"chAccept('"+k+"')",'btn-green'):'Waiting')):mkE(m.text))+'<small>'+mkE(m.time)+'</small></div>').join(''); if(down)box.scrollTop=box.scrollHeight; }
 async function chOpen(id){ chId=id; document.getElementById('chMsgs').innerHTML=''; document.getElementById('chModal').classList.add('show'); clearInterval(chTimer); chTimer=setInterval(()=>chLoad().catch(()=>{}),5000); try{ await chLoad(); }catch(e){ alert('Could not load chat'); } }
 function chClose(){ clearInterval(chTimer); chId=''; document.getElementById('chModal').classList.remove('show'); chList(chIsAdmin()); }
 async function chPost(isOffer){ let el=document.getElementById(isOffer?'chOffer':'chText'), v=el.value.trim(); if(!v||(isOffer&&!(Number(v)>0)))return; let m={from:chMe(),time:new Date().toLocaleString()}; if(isOffer)m.offer=Math.round(Number(v)*100)/100; else m.text=v; try{ await putCloud('/chats/'+chId+'/msgs/M'+Date.now(),m); el.value=''; await chLoad(); }catch(e){ alert('Not sent. Try again.'); } }
