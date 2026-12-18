@@ -718,7 +718,7 @@ async function confirmBuyDataMoolre(){
     dataLastRef=externalref; dataLastPrice=b.price;
     let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(Number(b.price).toFixed(2)),externalref:externalref,accountnumber:MOOLRE_ACCOUNT,reference:'Data '+b.net+' '+b.size};
     let r=await fetch('/api/moolre/payment',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
-    let j=null; try{ j=await r.json(); }catch(e){}
+    let j=null; try{ j=await r.json(); }catch(e){} if(moolreIsOtp(j)) j=await moolreAskOtp(body,st);
     let code=(j&&j.code)||''; let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
     if(j && (j.status==1||j.status==='1')){
       let o={id:'D'+Date.now(),user:currentUser,net:b.net,size:b.size,price:b.price,phone,status:'MOOLRE_PENDING',time:new Date().toLocaleString(),externalref,moolre:true,payer};
@@ -808,6 +808,42 @@ function moolreChannel(v){
   if(v==='TELECEL'||v==='VODAFONE') return 'TELECEL';
   if(v==='AT'||v==='AIRTELTIGO'||v==='TIGO') return 'AT';
   return 'MTN';
+}
+
+/* ===== SHARED MOOLRE OTP STEP (used by data, agent store, marketplace, shared-link checkouts) ===== */
+function moolreIsOtp(j){ const c=String((j&&j.code)||'').toUpperCase(); return c==='TP14'||c==='TP19'; }
+function moolreAskOtp(body,statusEl){
+  return new Promise(resolve=>{
+    document.querySelectorAll('.moolreOtpBox').forEach(x=>x.remove());
+    const box=document.createElement('div');
+    box.className='cardDark moolreOtpBox'; box.style.marginTop='8px';
+    box.innerHTML='<b>📩 Verify your MoMo number</b>'+
+      '<p class="small">An SMS code has been sent to '+String(body.payer||'your number')+'. Enter it below. This only verifies your number; it is not a payment.</p>'+
+      '<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS verification code">'+
+      '<button class="btn btn-green">Verify number &amp; send MoMo prompt</button>'+
+      '<button class="btn2">Cancel</button><div class="small"></div>';
+    if(statusEl) statusEl.insertAdjacentElement('afterend',box); else document.body.appendChild(box);
+    if(statusEl) statusEl.innerText='📩 SMS verification code sent to '+body.payer+'. Enter it below.';
+    const input=box.querySelector('input'), [go,cancel]=box.querySelectorAll('button'), note=box.querySelector('div.small');
+    let done=false; const finish=r=>{ if(done)return; done=true; box.remove(); resolve(r); };
+    setTimeout(()=>{ try{input.focus();}catch(e){} },100);
+    cancel.onclick=()=>finish({status:0,message:'Verification cancelled.'});
+    go.onclick=async()=>{
+      const code=String(input.value||'').trim();
+      if(!/^\d{4,8}$/.test(code)){ note.innerText='Enter the code from the SMS.'; return; }
+      go.disabled=true; go.innerText='⏳ Verifying...'; note.innerText='';
+      try{
+        const a=await moolrePostPayment({...body,otpcode:code});
+        const ac=String((a.result&&a.result.code)||'').toUpperCase();
+        if(ac!=='TP17'){ note.innerText='❌ '+(moolreResponseMessage(a.result)||'That code was not accepted. Try again.'); go.disabled=false; go.innerText='Verify number & send MoMo prompt'; return; }
+        note.innerText='✅ Verified. Sending the MoMo prompt...';
+        const b=await moolrePostPayment(body,{'Idempotency-Key':body.externalref});
+        const bc=String((b.result&&b.result.code)||'').toUpperCase();
+        if(bc==='TR099'||(b.result&&(b.result.status==1||b.result.status==='1'))) return finish(Object.assign({},b.result,{status:1}));
+        finish(b.result||{status:0,message:'Number verified but the payment prompt was not sent.'});
+      }catch(e){ note.innerText='❌ '+(e&&e.message?e.message:e); go.disabled=false; go.innerText='Verify number & send MoMo prompt'; }
+    };
+  });
 }
 function moolrePhone(n){
   n=String(n||'').replace(/\D/g,'');
@@ -1366,7 +1402,7 @@ async function mkBuyMoolre(){
       },
       body:JSON.stringify(body)
     });
-    let j=null; try{ j=await r.json(); }catch(e){}
+    let j=null; try{ j=await r.json(); }catch(e){} if(moolreIsOtp(j)) j=await moolreAskOtp(body,st);
     let code=(j&&j.code)||'';
     let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
     if(j && (j.status==1 || j.status==='1')){
@@ -1606,7 +1642,7 @@ async function rsPayMoolre(){
       headers:{'Content-Type':'application/json',},
       body:JSON.stringify(body)
     });
-    let j=null; try{ j=await r.json(); }catch(e){}
+    let j=null; try{ j=await r.json(); }catch(e){} if(moolreIsOtp(j)) j=await moolreAskOtp(body,st);
     let code=(j&&j.code)||'';
     let msg=(j&&(Array.isArray(j.message)?j.message.join(' '):j.message))||'';
     if(j && (j.status==1 || j.status==='1')){
@@ -1775,7 +1811,7 @@ async function agOrderMoolre(){
     let total=Math.round(price*qty*100)/100;
     let body={type:1,channel:net,currency:'GHS',payer:payer,amount:String(total.toFixed(2)),externalref:externalref,accountnumber:MOOLRE_ACCOUNT,reference:'Product '+p.title};
     let r=await fetch('/api/moolre/payment',{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body)});
-    let j=null; try{ j=await r.json(); }catch(e){}
+    let j=null; try{ j=await r.json(); }catch(e){} if(moolreIsOtp(j)) j=await moolreAskOtp(body,st);
     if(j && (j.status==1||j.status==='1')){
       let o={id:'O'+Date.now(),pid:p.id,title:p.title,qty,total,buyer:'guest-'+d.phone,seller:p.seller,delivery:d,status:'MOOLRE_PENDING',guest:true,payer,agent:AG_SLUG,agentUser:sh.owner,commission:Math.round(c*qty*100)/100,time:new Date().toLocaleString(),externalref,moolre:true};
       agLastOrder=o;
