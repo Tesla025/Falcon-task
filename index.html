@@ -1623,9 +1623,29 @@ function rsPick(i){ rsCat=['All',...new Set(rsBundles.map(rsNet))][i]; rsDraw();
 async function rsTrack(){ let ids=rsSaved().slice(-5).reverse(); if(!ids.length)return; try{ let list=await Promise.all(ids.map(i=>getCloud('/dataOrders/'+i))); document.getElementById('rsTrack').innerHTML='<div class="card"><b>My orders</b>'+list.filter(o=>o).map(o=>'<p class="small">'+mkE(o.net+' '+o.size+' to '+o.phone)+': <b>'+mkE(o.status==='REFUNDED'?'Cancelled':o.status)+'</b>'+(o.pin?'<br>'+mkE(o.pin):'')+'</p>'+rsSteps(o.status)).join('')+'</div>'; }catch(e){} }
 function rsClose(){ if(RS_SLUG)return; document.getElementById('rsStore').classList.add('hidden'); }
 const rsLogged=()=>!!currentUser&&!document.getElementById('main').classList.contains('hidden');
-function rsBuy(id){ let b=rsBundles.find(x=>x.id===id), m=document.createElement('div'); m.id='rsPop';
- m.innerHTML='<div><h3>'+mkE(rsNet(b)+' '+b.size)+'</h3><p>'+(b.net==='CHECKER'?'Enter your phone number':'Enter the beneficiary number')+'</p><input id="rsBen" type="tel" inputmode="numeric" maxlength="10" placeholder="e.g. 0501234567"><button class="btn btn-green" onclick="rsNext(\''+id+'\')">Continue to payment</button><button class="btn" onclick="rsPop.remove()">Cancel</button></div>';
- document.getElementById('rsFront').appendChild(m); document.getElementById('rsBen').focus(); }
+function rsBuy(id){ let b=rsBundles.find(x=>x.id===id); if(!b)return;
+  let nc=(function(n){n=String(n||'');if(/telecel/i.test(n))return'Telecel';if(/airtel|at\b/i.test(n))return'AirtelTigo';if(/check/i.test(n))return'CHECKER';return'MTN';})(b.net);
+  let badge=nc==='Telecel'?'Telecel':(nc==='AirtelTigo'?'AirtelTigo':(nc==='CHECKER'?'Checker':'MTN'));
+  let price=rsPrice(rsShop,b);
+  let m=document.createElement('div'); m.id='rsPop';
+  m.innerHTML=
+    '<div class="rsPopSheet rsPop-'+nc+'">'+
+      '<div class="rsPopHandle"></div>'+
+      '<div class="rsPopCard">'+
+        '<span class="rsBadge rsBadge-'+nc+'">'+mkE(badge)+'</span>'+
+        '<b class="rsPopSize">'+mkE(rsNet(b)+' · '+b.size)+'</b>'+
+        '<small class="rsPopMeta">Non-Expiry · Instant</small>'+
+        '<b class="rsPopPrice">'+mkMoney(price)+'</b>'+
+      '</div>'+
+      '<p class="rsPopLabel">'+(b.net==='CHECKER'?'Enter your phone number':'Enter beneficiary number')+'</p>'+
+      '<input id="rsBen" class="rsPopInput" type="tel" inputmode="numeric" maxlength="10" placeholder="0XX XXX XXXX" autocomplete="tel">'+
+      '<button type="button" class="rsPopGo" onclick="rsNext(\''+id+'\')">Continue to payment →</button>'+
+      '<button type="button" class="rsPopCancel" onclick="rsPop.remove()">Cancel</button>'+
+    '</div>';
+  document.getElementById('rsFront').appendChild(m);
+  setTimeout(function(){ let el=document.getElementById('rsBen'); if(el)el.focus(); }, 80);
+}
+
 function rsNext(id){ let n=document.getElementById('rsBen').value.replace(/\s/g,''); if(!/^0\d{9}$/.test(n))return alert('Enter a 10-digit phone number'); rsCheckout(id,n); document.getElementById('rsStore').scrollTop=0; }
 function rsCheckout(id,phone){
   let b=rsBundles.find(x=>x.id===id), own=rsLogged()&&rsShop.owner===currentUser;
@@ -2132,6 +2152,96 @@ function agPick(pid){ AG_PID=pid; AG_SLUG=rsViewing; agFromShop=true; document.g
 #rsStore .rsShopHead h2,#rsStore .rsSize,#rsStore .rsChooseTitle{color:#1F1600!important}
 #rsStore .rsPrice{color:#8A6100!important}
 #rsStore .rsMeta{color:#8A7340!important}
+</style>
+
+
+<style id="rsPopModern">
+/* ===== AGENT STORE BUY POPUP — small, glowing, package-matched ===== */
+#rsPop{
+  position:fixed!important;inset:0!important;
+  background:rgba(31,22,0,.45)!important;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex!important;align-items:flex-end!important;justify-content:center!important;
+  z-index:10000!important;padding:0 10px 12px!important;
+  animation:rsPopFade .2s ease;
+}
+@keyframes rsPopFade{from{opacity:0}to{opacity:1}}
+#rsPop .rsPopSheet{
+  width:100%!important;max-width:360px!important;
+  margin:0 auto;
+  background:linear-gradient(180deg,rgba(255,255,255,.97) 0%,rgba(255,248,220,.95) 55%,rgba(255,236,170,.9) 100%)!important;
+  color:#1F1600!important;
+  border-radius:22px 22px 18px 18px!important;
+  border:1.5px solid rgba(242,177,0,.5)!important;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.7) inset,
+    0 0 28px rgba(255,208,0,.35),
+    0 -4px 30px rgba(0,0,0,.18)!important;
+  padding:10px 14px 16px!important;
+  text-align:center!important;
+  animation:rsPopUp .28s cubic-bezier(.2,.8,.2,1);
+  backdrop-filter:blur(14px) saturate(160%);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);
+}
+@keyframes rsPopUp{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}
+#rsPop .rsPopHandle{
+  width:36px;height:4px;border-radius:99px;margin:2px auto 12px;
+  background:rgba(180,140,40,.35);
+}
+#rsPop .rsPopCard{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:10px 12px;margin:0 0 12px;
+  border-radius:16px;
+  background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,236,170,.75));
+  border:1.5px solid rgba(242,177,0,.4);
+  box-shadow:0 0 16px rgba(255,208,0,.25), 0 2px 8px rgba(160,110,0,.08);
+}
+#rsPop .rsPop-Telecel .rsPopCard{border-color:rgba(230,0,0,.35);box-shadow:0 0 16px rgba(230,0,0,.18)}
+#rsPop .rsPop-AirtelTigo .rsPopCard{border-color:rgba(29,95,214,.35);box-shadow:0 0 16px rgba(29,95,214,.18)}
+#rsPop .rsPop-CHECKER .rsPopCard{border-color:rgba(124,58,237,.4);box-shadow:0 0 16px rgba(124,58,237,.2)}
+#rsPop .rsPopSize{
+  font-size:16px!important;font-weight:900!important;color:#1F1600!important;margin:4px 0 0!important;
+}
+#rsPop .rsPopMeta{font-size:10px!important;color:#8A7340!important;font-weight:700}
+#rsPop .rsPopPrice{
+  font-size:18px!important;font-weight:900!important;color:#8A6100!important;margin:4px 0 0!important;
+}
+#rsPop .rsPopLabel{
+  font-size:12px!important;font-weight:800!important;color:#5A4A20!important;
+  margin:0 0 8px!important;
+}
+#rsPop .rsPopInput,#rsPop input#rsBen{
+  width:100%!important;max-width:100%!important;
+  box-sizing:border-box!important;
+  font-size:18px!important;font-weight:800!important;text-align:center!important;
+  letter-spacing:.08em;
+  padding:12px 14px!important;margin:0 0 10px!important;
+  border-radius:14px!important;
+  border:1.5px solid rgba(242,177,0,.5)!important;
+  background:rgba(255,255,255,.92)!important;color:#1F1600!important;
+  box-shadow:0 0 12px rgba(255,208,0,.2), inset 0 1px 0 rgba(255,255,255,.9)!important;
+  outline:none!important;
+}
+#rsPop .rsPopInput:focus,#rsPop input#rsBen:focus{
+  border-color:#F2B100!important;
+  box-shadow:0 0 16px rgba(255,208,0,.45)!important;
+}
+#rsPop .rsPopGo{
+  width:100%!important;border:none!important;border-radius:14px!important;
+  padding:12px 14px!important;margin:0 0 8px!important;
+  font-size:13px!important;font-weight:900!important;cursor:pointer;
+  background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100)!important;
+  color:#1A1200!important;
+  box-shadow:0 0 18px rgba(255,208,0,.7),0 3px 8px rgba(180,120,0,.2)!important;
+}
+#rsPop .rsPopGo:active{transform:scale(.97)}
+#rsPop .rsPopCancel{
+  width:100%!important;border:none!important;background:transparent!important;
+  color:#8A7340!important;font-size:12px!important;font-weight:800!important;
+  padding:8px!important;cursor:pointer;border-radius:10px;
+}
+#rsPop .rsPopCancel:active{background:rgba(242,177,0,.12)!important}
+#rsPop .rsBadge{margin-bottom:2px}
 </style>
 
 </body></html>
