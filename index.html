@@ -467,7 +467,7 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 <div id="depOtpBox" class="cardDark hidden" style="margin-top:8px">
   <b>📩 Verify your MoMo number</b>
   <p class="small">Moolre has sent a one-time verification code by SMS. Enter that code below. This verifies your number; it does not make a payment.</p>
-  <input id="depOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS verification code">
+  <input id="depOtpCode" oninput="if(/^\d{6}$/.test(this.value))verifyMoolreOtp()" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS verification code">
   <button class="btn btn-green" id="depOtpBtn" onclick="verifyMoolreOtp()">Verify number &amp; send MoMo prompt</button>
   <div id="depOtpStatus" class="small"></div>
 </div>
@@ -723,7 +723,7 @@ async function confirmBuyDataMoolre(){
     if(j && (j.status==1||j.status==='1')){
       let o={id:'D'+Date.now(),user:currentUser,net:b.net,size:b.size,price:b.price,phone,status:'MOOLRE_PENDING',time:new Date().toLocaleString(),externalref,moolre:true,payer};
       dataLastOrder=o;
-      try{ await putCloud('/dataOrders/'+o.id,o); }catch(e){}
+      Promise.resolve(putCloud('/dataOrders/'+o.id,o)).catch(()=>{});
       st.innerText='✅ Prompt sent to '+payer+'. Approve on phone, then Confirm. Ref: '+externalref;
       document.getElementById('dataCheckBtn').style.display='block';
       notifyTelegram('📶 <b>Data MoMo</b>\\n'+esc(currentUser)+'\\n'+esc(b.net+' '+b.size)+' → '+esc(phone)+'\\nGH₵'+b.price+'\\nRef: '+esc(externalref));
@@ -811,6 +811,9 @@ function moolreChannel(v){
 }
 
 /* ===== SHARED MOOLRE OTP STEP (used by data, agent store, marketplace, shared-link checkouts) ===== */
+function moolreVerifiedList(){ try{ return JSON.parse(localStorage.getItem('moolreVerified')||'[]'); }catch(e){ return []; } }
+function moolreWasVerified(n){ return moolreVerifiedList().includes(moolrePhone(n)); }
+function moolreMarkVerified(n){ try{ n=moolrePhone(n); const l=moolreVerifiedList(); if(!l.includes(n)){ l.push(n); localStorage.setItem('moolreVerified',JSON.stringify(l)); } }catch(e){} }
 function moolreIsOtp(j){ const c=String((j&&j.code)||'').toUpperCase(); return c==='TP14'||c==='TP19'; }
 function moolreAskOtp(body,statusEl){
   return new Promise(resolve=>{
@@ -818,7 +821,7 @@ function moolreAskOtp(body,statusEl){
     const box=document.createElement('div');
     box.className='cardDark moolreOtpBox'; box.style.marginTop='8px';
     box.innerHTML='<b>📩 Verify your MoMo number</b>'+
-      '<p class="small">An SMS code has been sent to '+String(body.payer||'your number')+'. Enter it below. This only verifies your number; it is not a payment.</p>'+
+      '<p class="small">'+(moolreWasVerified(body.payer)?'Moolre is asking to re-verify this number. ':'')+'An SMS code has been sent to '+String(body.payer||'your number')+'. Enter it below. This only verifies your number; it is not a payment.</p>'+
       '<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS verification code">'+
       '<button class="btn btn-green">Verify number &amp; send MoMo prompt</button>'+
       '<button class="btn2">Cancel</button><div class="small"></div>';
@@ -827,6 +830,7 @@ function moolreAskOtp(body,statusEl){
     const input=box.querySelector('input'), [go,cancel]=box.querySelectorAll('button'), note=box.querySelector('div.small');
     let done=false; const finish=r=>{ if(done)return; done=true; box.remove(); resolve(r); };
     setTimeout(()=>{ try{input.focus();}catch(e){} },100);
+    input.oninput=()=>{ if(/^\d{6}$/.test(input.value)&&!go.disabled) go.click(); };
     cancel.onclick=()=>finish({status:0,message:'Verification cancelled.'});
     go.onclick=async()=>{
       const code=String(input.value||'').trim();
@@ -836,7 +840,7 @@ function moolreAskOtp(body,statusEl){
         const a=await moolrePostPayment({...body,otpcode:code});
         const ac=String((a.result&&a.result.code)||'').toUpperCase();
         if(ac!=='TP17'){ note.innerText='❌ '+(moolreResponseMessage(a.result)||'That code was not accepted. Try again.'); go.disabled=false; go.innerText='Verify number & send MoMo prompt'; return; }
-        note.innerText='✅ Verified. Sending the MoMo prompt...';
+        moolreMarkVerified(body.payer); note.innerText='✅ Verified. Sending the MoMo prompt...';
         const b=await moolrePostPayment(body,{'Idempotency-Key':body.externalref});
         const bc=String((b.result&&b.result.code)||'').toUpperCase();
         if(bc==='TR099'||(b.result&&(b.result.status==1||b.result.status==='1'))) return finish(Object.assign({},b.result,{status:1}));
@@ -918,7 +922,7 @@ async function doMoolreDeposit(){
     const u=fixUser(currentUser);
     const dLight={id:depId,user:currentUser,amt,num,net,status:'MOOLRE_PENDING',autoCredited:false,time:d.time,externalref,moolre:true,hasProof:false};
     u.deposits.unshift(dLight); DB.deposits.unshift(dLight); saveLocal();
-    try{ await patchListItem('deposits',dLight); await patchUser(currentUser); }catch(e){}
+    Promise.resolve().then(()=>patchListItem('deposits',dLight)).then(()=>patchUser(currentUser)).catch(()=>{});
 
     const code=String((j&&j.code)||'').toUpperCase();
     const msg=moolreResponseMessage(j);
@@ -973,6 +977,7 @@ async function verifyMoolreOtp(){
       return;
     }
 
+    moolreMarkVerified(lastMoolreRequest.payer);
     status.innerText='✅ Number verified. Sending the payment prompt now...';
 
     // Step 2: after TP17, resend the original request WITHOUT otpcode.
@@ -1409,7 +1414,7 @@ async function mkBuyMoolre(){
       // Create order pending MoMo confirmation
       let o={id:'O'+Date.now(),pid:mkSel.id,title:mkSel.title,qty,total,buyer:currentUser,seller:mkSel.seller,delivery:d,status:'MOOLRE_PENDING',time:new Date().toLocaleString(),externalref,moolre:true,payer,net};
       mkLastOrder=o;
-      try{ await putCloud('/orders/'+o.id,o); }catch(e){}
+      Promise.resolve(putCloud('/orders/'+o.id,o)).catch(()=>{});
       st.innerText='✅ MoMo prompt sent to '+payer+' ('+net+'). Approve on your phone, then tap Confirm payment.\\nRef: '+externalref;
       toast('Approve payment on your phone');
       document.getElementById('mkCheckPay').style.display='block';
@@ -1649,7 +1654,7 @@ async function rsPayMoolre(){
       let o={id:'D'+Date.now(),user:rsLogged()?currentUser:('guest-'+phone),net:b.net,size:b.size,price,phone,status:'MOOLRE_PENDING',time:new Date().toLocaleString(),
         shop:rsViewing,seller:rsShop.owner,profit:Math.round((price-b.price)*100)/100,externalref,moolre:true,payer,guest:!rsLogged()};
       rsLastOrder=o;
-      try{ await putCloud('/dataOrders/'+o.id,o); }catch(e){}
+      Promise.resolve(putCloud('/dataOrders/'+o.id,o)).catch(()=>{});
       try{ localStorage.setItem('rsOrders',JSON.stringify([...rsSaved(),o.id])); }catch(e){}
       st.innerText='✅ Prompt sent to '+payer+' ('+net+'). Approve on your phone, then tap Confirm.\\nRef: '+externalref;
       toast('Approve on your phone');
@@ -1815,7 +1820,7 @@ async function agOrderMoolre(){
     if(j && (j.status==1||j.status==='1')){
       let o={id:'O'+Date.now(),pid:p.id,title:p.title,qty,total,buyer:'guest-'+d.phone,seller:p.seller,delivery:d,status:'MOOLRE_PENDING',guest:true,payer,agent:AG_SLUG,agentUser:sh.owner,commission:Math.round(c*qty*100)/100,time:new Date().toLocaleString(),externalref,moolre:true};
       agLastOrder=o;
-      try{ await putCloud('/orders/'+o.id,o); }catch(e){}
+      Promise.resolve(putCloud('/orders/'+o.id,o)).catch(()=>{});
       try{ localStorage.setItem('agOrder',o.id); }catch(e){}
       st.innerText='✅ Prompt sent to '+payer+'. Approve, then Confirm. Ref: '+externalref;
       document.getElementById('agCheckBtn').style.display='block';
