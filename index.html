@@ -1586,9 +1586,39 @@ const rsSaved=()=>{ try{ return JSON.parse(localStorage.getItem('rsOrders'))||[]
 async function rsOpen(slug){ if(slug)rsViewing=slug; document.getElementById('rsStore').classList.remove('hidden'); let box=document.getElementById('rsFront'); box.innerHTML='<p>Loading shop...</p>';
  try{ let [sh,bs]=await Promise.all([getCloud('/shops/'+rsViewing),rsGet()]); if(!sh){ box.innerHTML='<p>Shop not found. Ask your seller for the correct link.</p>'; return; } rsShop=sh; rsBundles=bs; rsCat='All'; rsDraw(); }catch(e){ box.innerHTML='<p>Could not load. Check your network.</p><button class="btn" onclick="rsOpen()">Retry</button>'; } }
 function rsDraw(){ let cats=['All',...new Set(rsBundles.map(rsNet))];
- document.getElementById('rsFront').innerHTML='<div class="rsHero">'+rsLogo(rsShop)+'<h2>'+mkE(rsShop.name)+'</h2>⚡ Data bundles and result checkers<br>No account needed</div><div class="rsSpeed"></div><div class="rsCats">'+cats.map((c,i)=>'<button class="'+(c===rsCat?'on':'')+'" onclick="rsPick('+i+')">'+mkE(c)+'</button>').join('')+'</div>'+
- cats.slice(1).filter(c=>rsCat==='All'||c===rsCat).map(c=>'<h3>'+mkE(c)+'</h3><div class="rsGrid">'+rsBundles.filter(b=>rsNet(b)===c).map(b=>'<div class="rsTile '+mkE(b.net)+'" onclick="rsBuy(\''+b.id+'\')">'+mkE(rsNet(b))+'<b>'+mkE(b.size)+'</b>'+mkMoney(rsPrice(rsShop,b))+'<span>BUY NOW</span></div>').join('')+'</div>').join('')+
- '<div id="rsTrack"></div><a class="btn btn-green" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/'+String(rsShop.wa).replace(/\D/g,'')+'" target="_blank" rel="noopener">💬 Chat with seller</a>'+(RS_SLUG?'':'<button class="btn" onclick="rsClose()">Close preview</button>'); rsTrack(); rsSpeed(); }
+  let netClass=n=>{n=String(n||'');if(/telecel/i.test(n))return'Telecel';if(/airtel|at\b/i.test(n))return'AirtelTigo';if(/check/i.test(n))return'CHECKER';return'MTN';};
+  let cardOf=b=>{
+    let nc=netClass(b.net), price=rsPrice(rsShop,b);
+    let badge=nc==='Telecel'?'Telecel':(nc==='AirtelTigo'?'AirtelTigo':(nc==='CHECKER'?'Checker':'MTN'));
+    return '<div class="rsBundle rsB-'+nc+'" onclick="rsBuy(\''+b.id+'\')">'+
+      '<span class="rsBadge rsBadge-'+nc+'">'+mkE(badge)+'</span>'+
+      '<b class="rsSize">'+mkE(b.size)+'</b>'+
+      '<small class="rsMeta">Non-Expiry</small>'+
+      '<b class="rsPrice">'+mkMoney(price)+'</b>'+
+      '<button type="button" class="rsBuyBtn" onclick="event.stopPropagation();rsBuy(\''+b.id+'\')">Buy →</button>'+
+    '</div>';
+  };
+  let sections=cats.slice(1).filter(c=>rsCat==='All'||c===rsCat).map(c=>{
+    let list=rsBundles.filter(b=>rsNet(b)===c);
+    if(!list.length)return'';
+    return '<div class="rsSection"><div class="rsNetHead">'+mkE(c)+'</div><div class="rsBundleGrid">'+list.map(cardOf).join('')+'</div></div>';
+  }).join('');
+  document.getElementById('rsFront').innerHTML=
+    '<div class="rsShopHead">'+
+      '<div class="rsShopTop">'+rsLogo(rsShop)+
+        '<div class="rsShopInfo"><h2>'+mkE(rsShop.name)+'</h2>'+
+        '<p>Data bundles · Instant · No account needed</p></div></div>'+
+      '<div class="rsSpeed"></div>'+
+    '</div>'+
+    '<div class="rsCats">'+cats.map((c,i)=>'<button type="button" class="'+(c===rsCat?'on':'')+'" onclick="rsPick('+i+')">'+mkE(c)+'</button>').join('')+'</div>'+
+    '<div class="rsChooseTitle">Choose Bundle · Tap to Buy</div>'+
+    (sections||'<p class="small" style="text-align:center;padding:20px">No bundles available yet.</p>')+
+    '<div id="rsTrack"></div>'+
+    '<a class="btn btn-green rsChatBtn" href="https://wa.me/'+String(rsShop.wa).replace(/\D/g,'')+'" target="_blank" rel="noopener">💬 Chat with seller</a>'+
+    (RS_SLUG?'':'<button class="btn" onclick="rsClose()">Close preview</button>');
+  rsTrack(); rsSpeed();
+}
+
 function rsPick(i){ rsCat=['All',...new Set(rsBundles.map(rsNet))][i]; rsDraw(); }
 async function rsTrack(){ let ids=rsSaved().slice(-5).reverse(); if(!ids.length)return; try{ let list=await Promise.all(ids.map(i=>getCloud('/dataOrders/'+i))); document.getElementById('rsTrack').innerHTML='<div class="card"><b>My orders</b>'+list.filter(o=>o).map(o=>'<p class="small">'+mkE(o.net+' '+o.size+' to '+o.phone)+': <b>'+mkE(o.status==='REFUNDED'?'Cancelled':o.status)+'</b>'+(o.pin?'<br>'+mkE(o.pin):'')+'</p>'+rsSteps(o.status)).join('')+'</div>'; }catch(e){} }
 function rsClose(){ if(RS_SLUG)return; document.getElementById('rsStore').classList.add('hidden'); }
@@ -1909,4 +1939,199 @@ async function agShopProducts(){ let slug=rsViewing; try{ let list=await agLive(
   at.insertAdjacentHTML('beforebegin','<div id="agShop"><h3>🛒 Products</h3><div class="rsGrid">'+list.map(p=>'<div class="card" style="text-align:center">'+agImg(p)+'<b>'+mkE(p.title)+'</b><br>'+mkMoney(p.price+Number(comm[p.id]))+'<button class="btn btn-green" onclick="agPick(\''+p.id+'\')">Buy now</button></div>').join('')+'</div></div>'); }catch(e){} }
 function agPick(pid){ AG_PID=pid; AG_SLUG=rsViewing; agFromShop=true; document.getElementById('rsStore').scrollTop=0; agOpen(); }
 </script>
+
+<style id="rsShopModern">
+/* ===== AGENT STORE — modern small glowing bundles ===== */
+#rsStore{
+  background:linear-gradient(180deg,#FFFCF5 0%,#FFF8E8 40%,#FFF5D6 100%)!important;
+  color:#1F1600!important;
+  padding:12px 12px 28px!important;
+}
+#rsStore>div{max-width:430px;margin:auto}
+#rsFront{padding-bottom:24px}
+
+.rsShopHead{
+  background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(255,232,150,.55));
+  border:1px solid rgba(242,177,0,.45);
+  border-radius:20px;
+  padding:14px 14px 12px;
+  box-shadow:0 8px 24px rgba(180,120,0,.12), inset 0 1px 0 rgba(255,255,255,.9);
+  margin-bottom:10px;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+.rsShopTop{display:flex;align-items:center;gap:12px;text-align:left}
+.rsShopHead .rsLogo,.rsShopHead img.rsLogo{
+  width:56px!important;height:56px!important;min-width:56px;
+  border-radius:16px!important;font-size:22px!important;
+  border:2px solid rgba(242,177,0,.5)!important;
+  box-shadow:0 0 16px rgba(255,208,0,.45);
+  margin:0!important;
+  background:linear-gradient(135deg,#FFE566,#F2B100)!important;
+  color:#1A1200!important;
+}
+.rsShopInfo{flex:1;min-width:0}
+.rsShopInfo h2{
+  margin:0 0 2px!important;font-size:18px!important;font-weight:900;
+  color:#1F1600!important;letter-spacing:.2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.rsShopInfo p{margin:0;font-size:11px;color:#7A6520;font-weight:600}
+
+.rsCats{
+  display:flex!important;gap:6px!important;overflow-x:auto;padding:6px 2px 10px!important;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.rsCats::-webkit-scrollbar{display:none}
+.rsCats button{
+  flex-shrink:0!important;border-radius:14px!important;padding:8px 14px!important;
+  font-weight:800!important;font-size:12px!important;border:1.5px solid rgba(242,177,0,.35)!important;
+  background:rgba(255,255,255,.75)!important;color:#6B5A2A!important;
+  box-shadow:0 2px 8px rgba(180,120,0,.08)!important;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.rsCats button.on{
+  background:linear-gradient(180deg,#FFE566,#FFD000 50%,#F2B100)!important;
+  color:#1A1200!important;border-color:#F2B100!important;
+  box-shadow:0 0 14px rgba(255,208,0,.7),0 2px 8px rgba(180,120,0,.2)!important;
+}
+
+.rsChooseTitle{
+  font-size:15px;font-weight:900;color:#1F1600;margin:4px 2px 10px;
+  letter-spacing:.2px;
+}
+
+.rsSection{margin-bottom:14px}
+.rsNetHead{
+  font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;
+  color:#8A6100;margin:0 2px 8px;opacity:.95;
+}
+
+.rsBundleGrid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
+  margin:0!important;
+}
+
+.rsBundle{
+  position:relative;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+  min-height:118px;
+  padding:8px 8px 7px;
+  border-radius:16px;
+  cursor:pointer;
+  text-align:left;
+  background:linear-gradient(160deg,rgba(255,255,255,.95) 0%,rgba(255,248,220,.88) 55%,rgba(255,236,170,.7) 100%);
+  border:1.5px solid rgba(242,177,0,.42);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.65) inset,
+    0 0 18px rgba(255,208,0,.28),
+    0 4px 12px rgba(160,110,0,.1);
+  backdrop-filter:blur(10px) saturate(160%);
+  -webkit-backdrop-filter:blur(10px) saturate(160%);
+  transition:transform .12s, box-shadow .12s;
+  overflow:hidden;
+}
+.rsBundle::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.55),transparent 42%,rgba(255,208,0,.08));
+}
+.rsBundle:active{transform:scale(.96);
+  box-shadow:0 0 0 1px rgba(255,255,255,.5) inset,0 0 10px rgba(255,208,0,.35),0 2px 6px rgba(160,110,0,.12);
+}
+
+.rsBadge{
+  display:inline-block;align-self:flex-start;
+  font-size:9px;font-weight:900;letter-spacing:.04em;
+  padding:3px 8px;border-radius:999px;margin-bottom:6px;
+  color:#1A1200;background:linear-gradient(180deg,#FFE566,#F2B100);
+  box-shadow:0 1px 4px rgba(200,150,0,.35);
+  position:relative;z-index:1;
+}
+.rsBadge-Telecel{background:linear-gradient(180deg,#FF6B6B,#E60000);color:#fff}
+.rsBadge-AirtelTigo{background:linear-gradient(180deg,#5B9BFF,#1D5FD6);color:#fff}
+.rsBadge-CHECKER{background:linear-gradient(180deg,#A78BFA,#7C3AED);color:#fff}
+
+.rsSize{
+  font-size:15px!important;font-weight:900!important;color:#1F1600!important;
+  line-height:1.15;margin:0 0 2px;position:relative;z-index:1;
+}
+.rsMeta{
+  font-size:9px!important;color:#8A7340!important;font-weight:700;
+  margin:0 0 4px;position:relative;z-index:1;
+}
+.rsPrice{
+  font-size:13px!important;font-weight:900!important;color:#8A6100!important;
+  margin:0 0 6px;position:relative;z-index:1;
+}
+.rsBuyBtn{
+  width:100%;border:none;border-radius:10px;padding:6px 4px;
+  font-size:11px;font-weight:900;cursor:pointer;
+  background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100);
+  color:#1A1200;
+  box-shadow:0 0 12px rgba(255,208,0,.55),0 2px 4px rgba(180,120,0,.15);
+  position:relative;z-index:1;
+}
+.rsBuyBtn:active{transform:scale(.97)}
+
+.rsB-MTN{border-color:rgba(242,177,0,.55);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 0 20px rgba(255,208,0,.35),0 4px 12px rgba(160,110,0,.1)}
+.rsB-Telecel{border-color:rgba(230,0,0,.35);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 0 18px rgba(230,0,0,.18),0 4px 12px rgba(160,110,0,.08)}
+.rsB-AirtelTigo{border-color:rgba(29,95,214,.35);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 0 18px rgba(29,95,214,.18),0 4px 12px rgba(160,110,0,.08)}
+.rsB-CHECKER{border-color:rgba(124,58,237,.4);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 0 18px rgba(124,58,237,.2),0 4px 12px rgba(160,110,0,.08)}
+
+.rsChatBtn{
+  display:block!important;text-align:center;text-decoration:none;margin-top:12px;
+  border-radius:14px!important;
+}
+
+#rsStore .rsPill{background:rgba(255,255,255,.85);border:1px solid rgba(242,177,0,.35);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:12px}
+#rsStore .rsSteps{display:flex;gap:4px;margin:4px 0 8px;flex-wrap:wrap}
+#rsStore .rsSteps span{font-size:10px;padding:3px 8px;border-radius:8px;background:#FFF3CC;color:#6B5A2A;font-weight:700}
+#rsStore .rsSteps span.on{background:#FFD000;color:#1A1200}
+#rsStore .rsSteps span.bad{background:#FEE2E2;color:#991B1B}
+
+#rsStore #rsTrack .card{
+  background:rgba(255,255,255,.9)!important;border:1px solid rgba(242,177,0,.3)!important;
+  border-radius:16px;padding:12px;margin-top:12px;color:#1F1600!important;
+}
+
+#rsStore .rsTile{display:none!important}
+#rsStore .rsGrid{display:none!important}
+#rsStore .rsHero{display:none!important}
+
+@media (max-width:360px){
+  .rsBundleGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
+/* Beat older #rsStore .btn / .rsCats !important overrides */
+#rsStore .rsCats button{
+  background:rgba(255,255,255,.8)!important;
+  color:#6B5A2A!important;
+  border:1.5px solid rgba(242,177,0,.4)!important;
+  box-shadow:0 2px 8px rgba(180,120,0,.1)!important;
+  border-radius:14px!important;
+}
+#rsStore .rsCats button.on{
+  background:linear-gradient(180deg,#FFE566,#FFD000 50%,#F2B100)!important;
+  color:#1A1200!important;
+  border-color:#F2B100!important;
+  box-shadow:0 0 16px rgba(255,208,0,.75)!important;
+}
+#rsStore .rsBuyBtn{
+  background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100)!important;
+  color:#1A1200!important;
+  border:none!important;
+  box-shadow:0 0 12px rgba(255,208,0,.55)!important;
+}
+#rsStore .rsChatBtn.btn-green{
+  background:linear-gradient(180deg,#22C55E,#15803D)!important;
+  color:#fff!important;
+  border:none!important;
+}
+#rsStore .rsShopHead h2,#rsStore .rsSize,#rsStore .rsChooseTitle{color:#1F1600!important}
+#rsStore .rsPrice{color:#8A6100!important}
+#rsStore .rsMeta{color:#8A7340!important}
+</style>
+
 </body></html>
