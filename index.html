@@ -327,6 +327,22 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 
 .taskDesc a,.linkify a{color:#D99A00;font-weight:800;text-decoration:underline;word-break:break-all}
 #proofDesc a{color:#D99A00;font-weight:800;text-decoration:underline;word-break:break-all}
+
+/* ===== MOMO VERIFY POPUP (rounded + glassy) ===== */
+.moolreOtpBox{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(31,22,0,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:otpFade .2s ease}
+.otpCard{width:100%;max-width:340px;text-align:center;color:#1F1600;padding:20px 18px 14px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,240,190,.72));-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);border:1.5px solid rgba(242,177,0,.55);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 0 30px rgba(255,208,0,.35),0 14px 40px rgba(0,0,0,.25);animation:otpPop .28s cubic-bezier(.2,.8,.2,1)}
+.otpIcon{width:46px;height:46px;margin:0 auto 6px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(180deg,#FFE566,#F2B100);box-shadow:0 0 16px rgba(255,208,0,.6)}
+.otpTitle{display:block;font-size:16px;font-weight:900;color:#1F1600!important}
+.otpText{font-size:12px;line-height:1.4;color:#6B5A2A;margin:6px 0 10px}
+.otpCard input.otpInput{text-align:center;font-size:22px;font-weight:900;letter-spacing:.35em;padding:12px;margin:0 0 10px;border-radius:18px!important;border:1.5px solid rgba(242,177,0,.6)!important;background:rgba(255,255,255,.9)!important;color:#1F1600!important;box-shadow:0 0 12px rgba(255,208,0,.25)}
+.otpCard input.otpInput::placeholder{letter-spacing:0;font-size:13px;font-weight:600}
+.otpCard button{width:100%;border:none;cursor:pointer;border-radius:18px;padding:12px;font-weight:900;font-size:13px;margin:0 0 6px}
+.otpCard .otpGo{background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100);color:#1A1200;box-shadow:0 0 18px rgba(255,208,0,.7)}
+.otpCard .otpGo:disabled{opacity:.6}
+.otpCard .otpCancel{background:transparent;color:#8A7340;font-weight:800}
+.otpNote{min-height:16px;font-size:12px;font-weight:700;color:#6B5A2A}
+@keyframes otpFade{from{opacity:0}to{opacity:1}}
+@keyframes otpPop{from{transform:scale(.92) translateY(14px);opacity:.5}to{transform:none;opacity:1}}
 </style></head>
 <body>
 
@@ -818,18 +834,19 @@ function moolreIsOtp(j){ const c=String((j&&j.code)||'').toUpperCase(); return c
 function moolreAskOtp(body,statusEl){
   return new Promise(resolve=>{
     document.querySelectorAll('.moolreOtpBox').forEach(x=>x.remove());
+    const again=moolreWasVerified(body.payer);
     const box=document.createElement('div');
-    box.className='cardDark moolreOtpBox'; box.style.marginTop='8px';
-    box.innerHTML='<b>📩 Verify your MoMo number</b>'+
-      '<p class="small">'+(moolreWasVerified(body.payer)?'Moolre is asking to re-verify this number. ':'')+'An SMS code has been sent to '+String(body.payer||'your number')+'. Enter it below. This only verifies your number; it is not a payment.</p>'+
-      '<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter SMS verification code">'+
-      '<button class="btn btn-green">Verify number &amp; send MoMo prompt</button>'+
-      '<button class="btn2">Cancel</button><div class="small"></div>';
-    if(statusEl) statusEl.insertAdjacentElement('afterend',box); else document.body.appendChild(box);
-    if(statusEl) statusEl.innerText='📩 SMS verification code sent to '+body.payer+'. Enter it below.';
-    const input=box.querySelector('input'), [go,cancel]=box.querySelectorAll('button'), note=box.querySelector('div.small');
-    let done=false; const finish=r=>{ if(done)return; done=true; box.remove(); resolve(r); };
-    setTimeout(()=>{ try{input.focus();}catch(e){} },100);
+    box.className='moolreOtpBox';
+    box.innerHTML='<div class="otpCard"><div class="otpIcon">📩</div><b class="otpTitle">Verify your MoMo number</b>'+
+      '<p class="otpText">'+(again?'Moolre is asking to re-verify this number. ':'You only do this once for each number. ')+'We sent an SMS code to <b>'+esc(String(body.payer||'your number'))+'</b>. Enter it below. This only verifies your number; it is not a payment.</p>'+
+      '<input class="otpInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="SMS code">'+
+      '<button type="button" class="otpGo">Verify &amp; send MoMo prompt</button>'+
+      '<button type="button" class="otpCancel">Cancel</button><div class="otpNote"></div></div>';
+    document.body.appendChild(box);
+    if(statusEl) statusEl.innerText='📩 SMS verification code sent to '+body.payer+'.';
+    const input=box.querySelector('input'), go=box.querySelector('.otpGo'), cancel=box.querySelector('.otpCancel'), note=box.querySelector('.otpNote');
+    let done=false; const finish=(r,delay)=>{ if(done)return; done=true; setTimeout(()=>{ box.remove(); resolve(r); },delay||0); };
+    setTimeout(()=>{ try{input.focus();}catch(e){} },150);
     input.oninput=()=>{ if(/^\d{6}$/.test(input.value)&&!go.disabled) go.click(); };
     cancel.onclick=()=>finish({status:0,message:'Verification cancelled.'});
     go.onclick=async()=>{
@@ -839,13 +856,13 @@ function moolreAskOtp(body,statusEl){
       try{
         const a=await moolrePostPayment({...body,otpcode:code});
         const ac=String((a.result&&a.result.code)||'').toUpperCase();
-        if(ac!=='TP17'){ note.innerText='❌ '+(moolreResponseMessage(a.result)||'That code was not accepted. Try again.'); go.disabled=false; go.innerText='Verify number & send MoMo prompt'; return; }
-        moolreMarkVerified(body.payer); note.innerText='✅ Verified. Sending the MoMo prompt...';
+        if(ac!=='TP17'){ note.style.color='#B91C1C'; note.innerText='❌ '+(moolreResponseMessage(a.result)||'That code was not accepted. Try again.'); go.disabled=false; go.innerText='Verify & send MoMo prompt'; return; }
+        moolreMarkVerified(body.payer); note.style.color='#15803D'; note.innerText='✅ Verified. Sending the MoMo prompt...';
         const b=await moolrePostPayment(body,{'Idempotency-Key':body.externalref});
         const bc=String((b.result&&b.result.code)||'').toUpperCase();
-        if(bc==='TR099'||(b.result&&(b.result.status==1||b.result.status==='1'))) return finish(Object.assign({},b.result,{status:1}));
-        finish(b.result||{status:0,message:'Number verified but the payment prompt was not sent.'});
-      }catch(e){ note.innerText='❌ '+(e&&e.message?e.message:e); go.disabled=false; go.innerText='Verify number & send MoMo prompt'; }
+        if(bc==='TR099'||(b.result&&(b.result.status==1||b.result.status==='1'))) return finish(Object.assign({},b.result,{status:1}),600);
+        finish(b.result||{status:0,message:'Number verified but the payment prompt was not sent.'},300);
+      }catch(e){ note.style.color='#B91C1C'; note.innerText='❌ '+(e&&e.message?e.message:e); go.disabled=false; go.innerText='Verify & send MoMo prompt'; }
     };
   });
 }
@@ -928,10 +945,15 @@ async function doMoolreDeposit(){
     const msg=moolreResponseMessage(j);
 
     if(code==='TP14' || code==='TP19'){
-      if(otpBox) otpBox.classList.remove('hidden');
-      st.innerText='📩 Moolre sent an SMS verification code to '+num+'. Enter that code below to verify your number. No payment prompt has been sent yet.';
-      if(otpStatus) otpStatus.innerText='Use the latest code received by SMS.';
       toast('SMS verification required');
+      const vr=await moolreAskOtp(lastMoolreRequest,st);
+      const vc=String((vr&&vr.code)||'').toUpperCase();
+      if(vc==='TR099'||(vr&&(vr.status==1||vr.status==='1'))){
+        showMoolrePromptSent(num,net,externalref);
+        notifyTelegram('💳 <b>Moolre Deposit Prompt Sent</b>\nUser: '+esc(currentUser)+'\nGH₵'+amt.toFixed(2)+'\n'+esc(num)+' '+esc(net)+'\nRef: '+esc(externalref));
+      }else{
+        st.innerText='❌ '+(moolreResponseMessage(vr)||'Verification not completed.')+' Ref: '+externalref;
+      }
     }else if(code==='TR099'){
       showMoolrePromptSent(num,net,externalref);
       notifyTelegram('💳 <b>Moolre Deposit Prompt Sent</b>\nUser: '+esc(currentUser)+'\nGH₵'+amt.toFixed(2)+'\n'+esc(num)+' '+esc(net)+'\nRef: '+esc(externalref));
