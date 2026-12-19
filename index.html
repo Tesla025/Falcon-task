@@ -2736,6 +2736,7 @@ function agPick(pid){ AG_PID=pid; AG_SLUG=rsViewing; agFromShop=true; document.g
     if(!g) return; nfClose();
     try{
       if(g==='shoporders'){ showPage('resell'); waitFor('#rsBox .agSec[data-sec="orders"]',function(){ agShow('orders'); }); }
+      else if(g==='verify'){ showPage('resell'); waitFor('#rsBox .agSec[data-sec="verify"]',function(){ agShow('verify'); }); }
       else if(g==='resell') showPage('resell');
       else if(g==='wallet') showPage('wallet');
       else if(g==='tasks') showPage('tasks');
@@ -3319,6 +3320,242 @@ button.dsChip{cursor:pointer}
     if(p==='dash') enter();
     return r;
   };
+})();
+</script>
+
+
+<!-- ===================== NUMBER VERIFICATION (agents submit → admin verifies) ===================== -->
+<style id="vfStyle">
+.vfTabs{display:flex;gap:5px;margin:8px 0}
+.vfTabs button{flex:1;padding:9px 4px;border-radius:12px;border:1px solid rgba(242,177,0,.3);background:#0E0D0B;color:#A39A8C;font-weight:900;font-size:12px;cursor:pointer;margin:0}
+.vfTabs button.on{background:#FFD000;color:#0E0D0B;border-color:#FFD000}
+.vfNet{display:inline-block;font-size:10px;font-weight:900;padding:2px 7px;border-radius:9px;background:rgba(242,177,0,.14);color:#FFD000;margin-left:5px}
+.vfChip{display:inline-block;font-size:10px;font-weight:900;padding:2px 8px;border-radius:10px;margin-right:4px}
+.vfChip.p{background:rgba(255,208,0,.16);color:#FFD000}.vfChip.v{background:rgba(60,200,120,.18);color:#4be08a}.vfChip.x{background:rgba(232,93,76,.2);color:#ff8a7c}
+.vfBatch{background:#0E0D0B;border:1px solid rgba(242,177,0,.18);border-radius:13px;padding:10px;margin:7px 0}
+.vfBatch .vfHd{display:flex;justify-content:space-between;gap:8px;cursor:pointer;align-items:flex-start}
+.vfNums{max-height:260px;overflow-y:auto;margin-top:8px;border-top:1px solid rgba(255,255,255,.07)}
+.vfRow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px}
+.vfRow code{font-size:13px;letter-spacing:.4px;color:#F4EFE6}
+.vfRow .vfS{font-weight:900;font-size:11px}.vfRow .vfS.v{color:#4be08a}.vfRow .vfS.x{color:#ff8a7c}.vfRow .vfS.p{color:#FFD000}
+.vfBtns{display:flex;gap:4px}.vfBtns button{width:auto;padding:5px 9px;font-size:12px;margin:0;border-radius:9px}
+.vfAct{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.vfAct button{flex:1;min-width:120px;padding:9px 6px;font-size:11px;margin:0}
+#vfPane textarea,#adminTab-verify textarea{width:100%;min-height:120px;resize:vertical;font-family:monospace;font-size:13px}
+.vfBadge{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#E85D4C;color:#fff;font-size:10px;font-weight:900;text-align:center;margin-left:4px;padding:0 4px}
+</style>
+<script id="vfScript">
+(function(){
+  var MAX_BULK=500;
+  var PFX={MTN:['024','025','053','054','055','059'],Telecel:['020','050'],AirtelTigo:['026','027','056','057']};
+  function $(id){ return document.getElementById(id); }
+  function me(){ try{ return currentUser||''; }catch(e){ return ''; } }
+  function E(s){ return (typeof esc==='function')?esc(s):String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function when(t){ try{ return new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}); }catch(e){ return ''; } }
+  function agName(id){ try{ var u=DB.users[id]; return (u&&u.name)?u.name:id; }catch(e){ return id; } }
+  function copy(txt){ try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(function(){ toast('📋 Copied'); },function(){ fb(); }); return; } }catch(e){} fb(); function fb(){ var t=document.createElement('textarea'); t.value=txt; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); toast('📋 Copied'); }catch(e){ prompt('Copy:',txt); } document.body.removeChild(t); } }
+
+  /* ---------- number helpers ---------- */
+  function netOf(n){ var p=n.slice(0,3); for(var k in PFX){ if(PFX[k].indexOf(p)>-1) return k; } return ''; }
+  function norm(raw){
+    var d=String(raw).replace(/\D/g,''); if(d.length<7) return null;
+    if(d.indexOf('00233')===0) d=d.slice(2);
+    if(d.length===12&&d.indexOf('233')===0) d='0'+d.slice(3); else if(d.length===9) d='0'+d;
+    if(d.length===10&&d.charAt(0)==='0'&&netOf(d)) return {n:d,net:netOf(d)};
+    return {bad:String(raw).trim().slice(0,20)};
+  }
+  function parseList(text){
+    var out={valid:[],bad:[],dup:0}, seen={};
+    String(text||'').split(/[\s,;|]+/).forEach(function(tok){
+      if(!tok) return; var r=norm(tok); if(!r) return;
+      if(r.bad){ out.bad.push(r.bad); return; }
+      if(seen[r.n]){ out.dup++; return; } seen[r.n]=1; out.valid.push(r);
+    });
+    return out;
+  }
+  function cnt(b){ var c={P:0,V:0,X:0}; (b.nums||[]).forEach(function(x){ c[x.s]=(c[x.s]||0)+1; }); return c; }
+  function chips(b){ var c=cnt(b); return '<span class="vfChip p">⏳ '+c.P+'</span><span class="vfChip v">✅ '+c.V+'</span><span class="vfChip x">❌ '+c.X+'</span>'; }
+  function toArr2(o){ return Object.keys(o||{}).map(function(k){ return o[k]; }).filter(function(x){ return x&&typeof x==='object'; }); }
+
+  /* =====================  AGENT SIDE  ===================== */
+  var tab='single', hist=[], histLoaded=false, parsed=null, openId='';
+  function sectionHTML(){
+    return '<div class="card agSec hidden" data-sec="verify" id="vfSec"><b>✅ Verify phone numbers</b><p class="small">Send your customers\' numbers to admin for verification. Submit one number, or a whole list at once.</p>'+
+      '<div class="vfTabs"><button data-t="single">Single</button><button data-t="bulk">Bulk</button><button data-t="hist">History</button></div><div id="vfPane"></div></div>';
+  }
+  function injectAgent(){
+    var box=$('rsBox'); if(!box) return;
+    var grid=box.querySelector('.homeGrid');
+    if(grid&&!$('vfCard')){
+      var d=document.createElement('div'); d.className='homeCard h-help'; d.id='vfCard'; d.onclick=function(){ agShow('verify'); };
+      d.innerHTML='<div class="homeIcon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><b>Verify numbers</b><br><small>Single &amp; bulk</small>';
+      grid.insertBefore(d,grid.firstChild);
+    }
+    if(!$('vfSec')){ box.insertAdjacentHTML('beforeend',sectionHTML()); bindAgent(); }
+  }
+  function bindAgent(){
+    var s=$('vfSec');
+    s.addEventListener('click',function(e){
+      var t=e.target.closest('[data-t],[data-act]'); if(!t) return;
+      if(t.hasAttribute('data-t')){ tab=t.getAttribute('data-t'); if(tab==='hist') loadHist(true); renderPane(); return; }
+      var a=t.getAttribute('data-act'), id=t.getAttribute('data-id');
+      if(a==='one') submitOne();
+      else if(a==='check') checkBulk();
+      else if(a==='sendbulk') submitBulk();
+      else if(a==='clear'){ parsed=null; if($('vfBulk')) $('vfBulk').value=''; renderPane(); }
+      else if(a==='open'){ openId=(openId===id)?'':id; renderPane(); }
+      else if(a==='copy'){ var b=hist.filter(function(x){ return x.id===id; })[0]; if(b) copy(b.nums.filter(function(x){ return x.s===t.getAttribute('data-k'); }).map(function(x){ return x.n; }).join('\n')||''); }
+      else if(a==='reload') loadHist(true);
+    });
+    s.addEventListener('input',function(e){ if(e.target.id==='vfOne'){ var r=norm(e.target.value), el=$('vfOneNet'); if(el) el.innerHTML=r&&r.n?'<span class="vfNet">'+r.net+'</span> '+r.n:(r&&r.bad?'<span style="color:#ff8a7c">Not a valid Ghana number</span>':''); } });
+    s.addEventListener('change',function(e){
+      if(e.target.id==='vfFile'&&e.target.files&&e.target.files[0]){ var f=e.target.files[0], rd=new FileReader(); rd.onload=function(){ var ta=$('vfBulk'); if(ta){ ta.value=(ta.value?ta.value+'\n':'')+String(rd.result||''); checkBulk(); } }; rd.readAsText(f); e.target.value=''; }
+    });
+  }
+  function renderPane(){
+    var s=$('vfSec'), p=$('vfPane'); if(!s||!p) return;
+    s.querySelectorAll('.vfTabs button').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-t')===tab); });
+    if(tab==='single'){
+      p.innerHTML='<label>Phone number</label><input id="vfOne" type="tel" inputmode="tel" placeholder="e.g. 0241234567"><div id="vfOneNet" class="small" style="margin:4px 0"></div>'+
+        '<label>Customer name (optional)</label><input id="vfName" placeholder="Name"><button class="btn btn-green" data-act="one">Submit for verification</button>';
+    }else if(tab==='bulk'){
+      var h='<label>Paste numbers (one per line, or separated by commas / spaces)</label><textarea id="vfBulk" placeholder="0241234567&#10;0551234567&#10;+233201234567"></textarea>'+
+        '<label style="margin-top:6px">…or upload a .txt / .csv file</label><input id="vfFile" type="file" accept=".txt,.csv,text/plain,text/csv">'+
+        '<div class="vfAct"><button class="btn2" data-act="check">🔍 Check list</button><button class="btn2" data-act="clear">Clear</button></div><p class="small">Up to '+MAX_BULK+' numbers per submission. Ghana formats (0XX…, 233…, +233…) are accepted.</p>';
+      if(parsed){
+        h+='<div class="vfBatch"><b>Ready to submit</b><p class="small" style="margin:4px 0">✅ <b>'+parsed.valid.length+'</b> valid · 🔁 '+parsed.dup+' duplicates removed'+(parsed.skipped?' · ⏭ '+parsed.skipped+' already submitted':'')+' · ❌ '+parsed.bad.length+' invalid'+(parsed.cut?' · ✂ '+parsed.cut+' over the limit':'')+'</p>'+
+          (parsed.bad.length?'<p class="small" style="color:#ff8a7c;overflow-wrap:anywhere">Invalid (will be skipped): '+parsed.bad.slice(0,15).map(E).join(', ')+(parsed.bad.length>15?' …':'')+'</p>':'')+
+          (parsed.valid.length?'<button class="btn btn-green" data-act="sendbulk">Submit '+parsed.valid.length+' numbers</button>':'<p class="small">No valid numbers to submit.</p>')+'</div>';
+      }
+      var keep=$('vfBulk')?$('vfBulk').value:''; p.innerHTML=h; if(keep&&$('vfBulk')) $('vfBulk').value=keep;
+    }else{
+      if(!histLoaded){ p.innerHTML='<p class="small">Loading...</p>'; return; }
+      if(!hist.length){ p.innerHTML='<p class="small">No submissions yet.</p><button class="btn2" data-act="reload">🔄 Refresh</button>'; return; }
+      p.innerHTML='<button class="btn2" data-act="reload" style="margin-bottom:4px">🔄 Refresh</button>'+hist.map(function(b){
+        var open=openId===b.id;
+        return '<div class="vfBatch"><div class="vfHd" data-act="open" data-id="'+E(b.id)+'"><div><b>'+(b.type==='bulk'?'📋 Bulk · '+b.count+' numbers':'📱 Single · '+E((b.nums[0]||{}).n))+'</b><br><small style="color:#A39A8C">'+when(b.createdAt)+'</small></div><div>'+chips(b)+'</div></div>'+
+          (b.note?'<p class="small" style="margin:6px 0 0">💬 Admin: '+E(b.note)+'</p>':'')+
+          (open?'<div class="vfNums">'+b.nums.map(function(x){ return '<div class="vfRow"><span><code>'+E(x.n)+'</code><span class="vfNet">'+E(x.net||'')+'</span>'+(x.nm?' <small style="color:#A39A8C">'+E(x.nm)+'</small>':'')+'</span><span class="vfS '+x.s.toLowerCase()+'">'+(x.s==='V'?'✅ Verified':x.s==='X'?'❌ Invalid':'⏳ Pending')+'</span></div>'; }).join('')+'</div>'+
+            '<div class="vfAct"><button class="btn2" data-act="copy" data-id="'+E(b.id)+'" data-k="V">📋 Copy verified</button><button class="btn2" data-act="copy" data-id="'+E(b.id)+'" data-k="X">📋 Copy invalid</button></div>':'')+'</div>';
+      }).join('');
+    }
+  }
+  async function loadHist(force){
+    if(!me()) return;
+    try{ var all=await getCloud('/verif/'+safeKey(me())); hist=toArr2(all).filter(function(b){ return b.id&&b.nums; }).sort(function(a,b){ return b.createdAt-a.createdAt; }); histLoaded=true; }catch(e){}
+    if(tab==='hist') renderPane();
+  }
+  function known(){ var m={}; hist.forEach(function(b){ (b.nums||[]).forEach(function(x){ if(x.s!=='X') m[x.n]=x.s; }); }); return m; }
+  function checkBulk(){
+    var ta=$('vfBulk'); var pr=parseList(ta?ta.value:''); var kn=known(); var valid=[],skipped=0;
+    pr.valid.forEach(function(r){ if(kn[r.n]) skipped++; else valid.push(r); });
+    var cut=0; if(valid.length>MAX_BULK){ cut=valid.length-MAX_BULK; valid=valid.slice(0,MAX_BULK); }
+    parsed={valid:valid,bad:pr.bad,dup:pr.dup,skipped:skipped,cut:cut}; renderPane();
+  }
+  async function send(list,type,note){
+    var id='V'+Date.now()+Math.random().toString(36).slice(2,5);
+    var sh=''; try{ sh=(typeof rsMine!=='undefined'&&rsMine&&rsMine.slug)||''; }catch(e){}
+    var b={id:id,agent:me(),agentName:agName(me()),shop:sh,type:type,count:list.length,createdAt:Date.now(),status:'PENDING',nums:list.map(function(x){ var o={n:x.n,net:x.net,s:'P'}; if(x.nm) o.nm=x.nm; return o; })};
+    await putCloud('/verif/'+safeKey(me())+'/'+id,b);
+    hist.unshift(b); histLoaded=true;
+    try{ notifyTelegram('🔎 <b>Number verification</b>\nAgent: '+E(agName(me()))+' ('+E(me())+')\n'+(type==='bulk'?'Bulk · '+list.length+' numbers':'Single · '+list[0].n)); }catch(e){}
+    return b;
+  }
+  async function submitOne(){
+    var inp=$('vfOne'); if(!inp) return; var r=norm(inp.value);
+    if(!r||r.bad) return alert('Enter a valid Ghana number, e.g. 0241234567');
+    var kn=known(); if(!histLoaded) await loadHist();
+    kn=known(); if(kn[r.n]==='V') return alert('✅ This number is already verified.'); if(kn[r.n]==='P') return alert('⏳ This number is already waiting for verification.');
+    r.nm=($('vfName')&&$('vfName').value.trim().slice(0,40))||'';
+    try{ await send([r],'single'); toast('✅ Submitted for verification'); inp.value=''; if($('vfName')) $('vfName').value=''; if($('vfOneNet')) $('vfOneNet').innerHTML=''; }catch(e){ alert('Could not submit. Check your connection and try again.'); }
+  }
+  async function submitBulk(){
+    if(!parsed||!parsed.valid.length) return;
+    if(!confirm('Submit '+parsed.valid.length+' numbers for verification?')) return;
+    try{ var n=parsed.valid.length; await send(parsed.valid,'bulk'); parsed=null; if($('vfBulk')) $('vfBulk').value=''; toast('✅ '+n+' numbers submitted'); tab='hist'; renderPane(); }catch(e){ alert('Could not submit. Check your connection and try again.'); }
+  }
+
+  if(typeof rsPortal==='function'){ var rawRP=rsPortal; rsPortal=async function(){ var r=await rawRP.apply(this,arguments); try{ injectAgent(); }catch(e){} return r; }; }
+  if(typeof agShow==='function'){ var rawAS=agShow; agShow=function(k){ var r=rawAS.apply(this,arguments); if(k==='verify'){ try{ injectAgent(); if(!histLoaded) loadHist(); renderPane(); }catch(e){} } return r; }; }
+
+  /* =====================  ADMIN SIDE  ===================== */
+  var all=[], flt='open', openA='', cur=null, q='';
+  function addAdminUI(){
+    var w=$('adminTab-wallet'); if(!w||$('adminTab-verify')) return;
+    var d=document.createElement('div'); d.id='adminTab-verify'; d.className='hidden'; d.innerHTML='<div class="card"><h3>✅ Number verification</h3><div id="vfAdmin"></div></div>';
+    w.parentNode.insertBefore(d,w.nextSibling);
+    var rb=document.querySelector('#adminMain button[onclick*="loadAdminAll(true)"]');
+    if(rb){ var b=document.createElement('button'); b.className='btn2'; b.id='vfAdminBtn'; b.innerHTML='✅ Verify<span id="vfAdminBadge" class="vfBadge" style="display:none"></span>'; b.onclick=function(){ switchAdminTab('verify'); }; rb.parentNode.insertBefore(b,rb); }
+    d.addEventListener('click',adminClick);
+    d.addEventListener('input',function(e){ if(e.target.id==='vfQ'){ q=e.target.value.trim(); renderAdmin(true); } });
+  }
+  async function loadAdmin(){
+    try{ var raw=await getCloud('/verif'); var out=[]; Object.keys(raw||{}).forEach(function(k){ toArr2(raw[k]).forEach(function(b){ if(b.id&&b.nums) out.push(b); }); }); all=out.sort(function(a,b){ return b.createdAt-a.createdAt; }); }catch(e){}
+    badge(); renderAdmin();
+  }
+  function isOpen(b){ return cnt(b).P>0; }
+  function badge(){ var n=all.filter(isOpen).length, el=$('vfAdminBadge'); if(el){ el.innerText=n; el.style.display=n?'inline-block':'none'; } }
+  function renderAdmin(keepFocus){
+    var box=$('vfAdmin'); if(!box) return;
+    var list=all.filter(function(b){ return flt==='all'||isOpen(b); });
+    if(q){ var ql=q.toLowerCase(); list=all.filter(function(b){ return String(b.agent).toLowerCase().indexOf(ql)>-1||String(b.agentName||'').toLowerCase().indexOf(ql)>-1||b.nums.some(function(x){ return x.n.indexOf(q)>-1; }); }); }
+    var h='<div class="vfAct" style="margin:0 0 6px"><button class="btn2" data-a="flt" data-v="open" style="'+(flt==='open'?'background:#FFD000;color:#0E0D0B':'')+'">⏳ Needs action ('+all.filter(isOpen).length+')</button><button class="btn2" data-a="flt" data-v="all" style="'+(flt==='all'?'background:#FFD000;color:#0E0D0B':'')+'">All ('+all.length+')</button><button class="btn2" data-a="reload">🔄</button></div>'+
+      '<input id="vfQ" placeholder="Search agent or number" value="'+E(q)+'">';
+    h+=list.length?list.map(function(b){
+      var op=openA===b.id;
+      return '<div class="vfBatch"><div class="vfHd" data-a="open" data-id="'+E(b.id)+'"><div><b>'+E(b.agentName||b.agent)+'</b> <small style="color:#A39A8C">'+E(b.agent)+(b.shop?' · shop: '+E(b.shop):'')+'</small><br><small style="color:#A39A8C">'+(b.type==='bulk'?'📋 Bulk · '+b.count:'📱 Single')+' · '+when(b.createdAt)+'</small></div><div>'+chips(b)+'</div></div>'+(op?detail():'')+'</div>';
+    }).join(''):'<p class="small" style="margin-top:8px">'+(q?'No match.':'Nothing waiting for verification. 🎉')+'</p>';
+    var f=document.activeElement&&document.activeElement.id; box.innerHTML=h; if(keepFocus&&f==='vfQ'){ var i=$('vfQ'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); }
+  }
+  function detail(){
+    if(!cur) return '';
+    var b=cur;
+    return '<div class="vfNums">'+b.nums.map(function(x,i){ return '<div class="vfRow"><span><code>'+E(x.n)+'</code><span class="vfNet">'+E(x.net||'')+'</span>'+(x.nm?' <small style="color:#A39A8C">'+E(x.nm)+'</small>':'')+'</span><span class="vfBtns"><span class="vfS '+x.s.toLowerCase()+'">'+(x.s==='V'?'✅':x.s==='X'?'❌':'⏳')+'</span><button class="btn2" data-a="set" data-i="'+i+'" data-s="V">✅</button><button class="btn2" data-a="set" data-i="'+i+'" data-s="X">❌</button><button class="btn2" data-a="set" data-i="'+i+'" data-s="P">↺</button></span></div>'; }).join('')+'</div>'+
+      '<div class="vfAct"><button class="btn2" data-a="all" data-s="V">✅ Verify all pending</button><button class="btn2" data-a="all" data-s="X">❌ Invalid all pending</button></div>'+
+      '<label style="margin-top:8px">Paste the verified numbers (everyone listed becomes ✅)</label><textarea id="vfPaste" placeholder="Paste verified numbers here"></textarea>'+
+      '<label style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vfRest" style="width:auto;margin:0"> Mark all other pending numbers ❌ invalid</label><button class="btn2" data-a="apply">Apply pasted list</button>'+
+      '<label style="margin-top:8px">Note to agent (optional)</label><input id="vfNote" value="'+E(b.note||'')+'" placeholder="e.g. Numbers checked on 19 Dec">'+
+      '<div class="vfAct"><button class="btn btn-green" data-a="save">💾 Save &amp; notify agent</button></div>'+
+      '<div class="vfAct"><button class="btn2" data-a="copy" data-s="V">📋 Copy verified</button><button class="btn2" data-a="copy" data-s="X">📋 Copy invalid</button><button class="btn2" data-a="copy" data-s="P">📋 Copy pending</button></div>';
+  }
+  function status(b){ var c=cnt(b); return c.P===0?'DONE':(c.V+c.X>0?'PARTIAL':'PENDING'); }
+  async function save(){
+    if(!cur) return; var b=cur, nt=$('vfNote'); b.note=nt?nt.value.trim().slice(0,200):''; b.status=status(b); b.updatedAt=Date.now(); if(b.status==='DONE') b.doneAt=Date.now();
+    try{
+      await putCloud('/verif/'+safeKey(b.agent)+'/'+b.id,b);
+      for(var i=0;i<all.length;i++){ if(all[i].id===b.id&&all[i].agent===b.agent){ all[i]=JSON.parse(JSON.stringify(b)); } }
+      var c=cnt(b);
+      if(window.nfPush) window.nfPush(b.agent,'shop','✅ Number verification update',(b.type==='bulk'?'Your bulk list ('+b.count+' numbers): ':'Number '+(b.nums[0]||{}).n+': ')+c.V+' verified · '+c.X+' invalid · '+c.P+' pending'+(b.note?'\nAdmin: '+b.note:''),'vf_'+b.id+'_'+c.V+'_'+c.X+'_'+c.P,'verify');
+      toast('💾 Saved & agent notified'); badge(); renderAdmin();
+    }catch(e){ alert('Could not save. Try again.'); }
+  }
+  function adminClick(e){
+    var t=e.target.closest('[data-a]'); if(!t) return; var a=t.getAttribute('data-a');
+    if(a==='flt'){ flt=t.getAttribute('data-v'); renderAdmin(); }
+    else if(a==='reload') loadAdmin();
+    else if(a==='open'){ var id=t.getAttribute('data-id'); if(openA===id){ openA=''; cur=null; } else { openA=id; var f=all.filter(function(x){ return x.id===id; })[0]; cur=f?JSON.parse(JSON.stringify(f)):null; } renderAdmin(); }
+    else if(!cur) return;
+    else if(a==='set'){ cur.nums[+t.getAttribute('data-i')].s=t.getAttribute('data-s'); keepNote(); renderAdmin(); }
+    else if(a==='all'){ var s=t.getAttribute('data-s'); cur.nums.forEach(function(x){ if(x.s==='P') x.s=s; }); keepNote(); renderAdmin(); }
+    else if(a==='apply'){
+      var pr=parseList(($('vfPaste')||{}).value||''), set={}; pr.valid.forEach(function(r){ set[r.n]=1; }); var rest=$('vfRest')&&$('vfRest').checked, hit=0;
+      cur.nums.forEach(function(x){ if(set[x.n]){ x.s='V'; hit++; } else if(rest&&x.s==='P') x.s='X'; });
+      keepNote(); renderAdmin(); toast('✅ '+hit+' marked verified');
+    }
+    else if(a==='save') save();
+    else if(a==='copy'){ var k=t.getAttribute('data-s'); copy(cur.nums.filter(function(x){ return x.s===k; }).map(function(x){ return x.n; }).join('\n')); }
+  }
+  function keepNote(){ var n=$('vfNote'); if(n&&cur) cur.note=n.value; }
+
+  if(typeof switchAdminTab==='function'){ var rawSA=switchAdminTab; switchAdminTab=function(t){
+    addAdminUI(); var vt=$('adminTab-verify'); if(vt) vt.classList.add('hidden');
+    var r=rawSA.apply(this,arguments);
+    if(t==='verify'&&vt){ vt.classList.remove('hidden'); loadAdmin(); }
+    return r; }; }
+  function adminVisible(){ var m=$('adminMain'); return m&&!m.classList.contains('hidden'); }
+  setInterval(function(){ try{ if(adminVisible()){ addAdminUI(); if(!all.length||!openA) loadAdmin(); } }catch(e){} },30000);
+  setInterval(function(){ try{ if(adminVisible()) addAdminUI(); }catch(e){} },1500);
+  setTimeout(function(){ try{ if(adminVisible()){ addAdminUI(); loadAdmin(); } }catch(e){} },2500);
+  window.vfParse=parseList; window.vfNorm=norm;
 })();
 </script>
 
