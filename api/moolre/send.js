@@ -89,6 +89,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ state: 'SKIP', message: 'Auto-send is turned off' });
 
   const id = String((req.body && req.body.id) || '');
+  const retry = !!(req.body && req.body.retry); // admin pressed "Retry DataMart" on a failed order
   if (!/^[A-Za-z0-9_-]{2,60}$/.test(id)) return res.status(400).json({ state: 'SKIP', message: 'Bad order id' });
 
   // Every answer is written to Vercel Logs so you can see why an order was or was not sent.
@@ -101,7 +102,7 @@ export default async function handler(req, res) {
 
     // Already sent earlier: just tell the page so it can finish bookkeeping.
     if (o.dm && o.dm.state === 'SUCCESS') return res.status(200).json({ state: 'SUCCESS', message: 'Already sent' });
-    if (o.dm && o.dm.state === 'FAILED') return res.status(200).json({ state: 'FAILED', message: o.dm.message || 'Failed earlier' });
+    if (o.dm && o.dm.state === 'FAILED' && !retry) return res.status(200).json({ state: 'FAILED', message: o.dm.message || 'Failed earlier' });
 
     if (o.status !== 'PENDING') return res.status(200).json({ state: 'SKIP', message: 'Order is not pending' });
     if (o.net !== 'MTN' || o.rewardRedeem) return res.status(200).json({ state: 'SKIP', message: 'Not an automatic MTN order' });
@@ -135,11 +136,20 @@ export default async function handler(req, res) {
       return res.status(200).json({ state: 'SKIP', message: 'Unpaid guest order' });
     }
 
+    // Which attempt is this? A retry after a refusal needs a NEW idempotency key (DataMart would
+    // otherwise replay the old refusal); an unanswered attempt must reuse its OLD key (no double send).
+    const prev = o.dm || null;
+    let attempt = 1;
+    if (prev && prev.state === 'FAILED' && retry) attempt = (Number(prev.attempt) || 1) + 1;
+    else if (prev && prev.state === 'SENDING') attempt = Number(prev.attempt) || 1;
+    if (attempt > 5) return res.status(200).json({ state: 'SKIP', message: 'Too many attempts. Send this one from DataMart directly.' });
+    const idemKey = attempt === 1 ? 'falcon-' + id : 'falcon-' + id + '-r' + attempt;
+
     // One sender per order.
     const c = await claim(
       '/dataOrders/' + id + '/dm',
-      { state: 'SENDING', at: Date.now() },
-      cur => cur && cur.state === 'SENDING' && Date.now() - Number(cur.at || 0) > STALE_MS
+      { state: 'SENDING', at: Date.now(), attempt },
+      cur => cur && ((cur.state === 'SENDING' && Date.now() - Number(cur.at || 0) > STALE_MS) || (retry && cur.state === 'FAILED'))
     );
     if (!c.ok) return res.status(200).json({ state: 'BUSY', message: 'Another request is sending this order' });
 
@@ -150,7 +160,7 @@ export default async function handler(req, res) {
       const t = setTimeout(() => ctrl.abort(), 25000);
       dmRes = await fetch(DM_BASE + '/purchase', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey, 'X-Idempotency-Key': 'falcon-' + id },
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey, 'X-Idempotency-Key': idemKey },
         body: JSON.stringify({ phoneNumber: phone, network: 'YELLO', capacity: String(capacity), gateway: 'wallet' }),
         signal: ctrl.signal
       });
@@ -167,15 +177,19 @@ export default async function handler(req, res) {
     const d = (j && j.data) || {};
     if (dmRes.ok && j && j.status === 'success') {
       await fbPut('/dataOrders/' + id + '/dm', {
-        state: 'SUCCESS', at: Date.now(),
+        state: 'SUCCESS', at: Date.now(), attempt,
         orderReference: d.orderReference || '', purchaseId: d.purchaseId || '',
         orderStatus: d.orderStatus || '', cost: d.price != null ? d.price : null
       });
-      return res.status(200).json({ state: 'SUCCESS', fresh: true, message: 'Sent to DataMart' });
+      return res.status(200).json({
+        state: 'SUCCESS', fresh: true, message: 'Sent to DataMart',
+        balance: d.balanceAfter != null ? Number(d.balanceAfter) : null,
+        balanceBefore: d.balanceBefore != null ? Number(d.balanceBefore) : null
+      });
     }
 
     const message = String((j && (j.message || j.error)) || ('DataMart HTTP ' + dmRes.status)).slice(0, 200);
-    await fbPut('/dataOrders/' + id + '/dm', { state: 'FAILED', at: Date.now(), message, http: dmRes.status });
+    await fbPut('/dataOrders/' + id + '/dm', { state: 'FAILED', at: Date.now(), attempt, message, http: dmRes.status });
     return res.status(200).json({ state: 'FAILED', fresh: true, message });
   } catch (err) {
     console.error('datamart send error:', err);
