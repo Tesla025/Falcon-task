@@ -2444,4 +2444,370 @@ function agPick(pid){ AG_PID=pid; AG_SLUG=rsViewing; agFromShop=true; document.g
 #page-resell #agHome{margin:8px 0}
 </style>
 
+
+<!-- ===================== FALCON NOTIFICATION CENTER (agent shop + platform activity) ===================== -->
+<style id="nfStyle">
+#nfBell{position:relative;width:36px;height:36px;border-radius:12px;background:#1C1916;border:1px solid rgba(242,177,0,.35);display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;margin:0;box-shadow:0 0 10px rgba(242,177,0,.15)}
+#nfBell svg{width:19px;height:19px;stroke:#F2B100;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#nfBell:active{transform:scale(.94)}
+#nfBell.ring svg{animation:nfRing .8s ease 2}
+@keyframes nfRing{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}40%{transform:rotate(-14deg)}60%{transform:rotate(9deg)}80%{transform:rotate(-6deg)}}
+#nfBadge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#E85D4C;color:#fff;font-size:10px;font-weight:900;display:none;align-items:center;justify-content:center;border:2px solid #0E0D0B}
+#nfPanel{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:260;display:none;align-items:flex-end;justify-content:center}
+#nfPanel.show{display:flex}
+#nfSheet{background:#1C1916;width:100%;max-width:430px;height:86vh;height:86dvh;border-radius:20px 20px 0 0;border:1px solid rgba(242,177,0,.25);display:flex;flex-direction:column;color:#F4EFE6;overflow:hidden}
+.nfHead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
+.nfHead h3{margin:0;font-size:16px}
+.nfTabs{display:flex;gap:5px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none}
+.nfTabs::-webkit-scrollbar{display:none}
+.nfTab{flex-shrink:0;border:1px solid rgba(242,177,0,.25);background:#0E0D0B;color:#A39A8C;padding:6px 10px;border-radius:14px;font-weight:800;font-size:11px;cursor:pointer}
+.nfTab.on{background:#FFD000;color:#0E0D0B;border-color:#FFD000}
+.nfActs{display:flex;gap:6px;padding:0 12px 8px}
+.nfActs button{flex:1;padding:8px 4px;font-size:11px}
+#nfList{flex:1;overflow-y:auto;padding:0 10px 10px}
+.nfItem{display:flex;gap:10px;padding:10px;border-radius:13px;margin:5px 0;background:#0E0D0B;border:1px solid rgba(242,177,0,.1);cursor:pointer}
+.nfItem.un{border-color:rgba(255,208,0,.55);background:linear-gradient(135deg,rgba(255,208,0,.08),#0E0D0B)}
+.nfIc{width:34px;height:34px;flex-shrink:0;border-radius:10px;background:rgba(242,177,0,.12);display:flex;align-items:center;justify-content:center;font-size:17px}
+.nfTx{min-width:0;flex:1}
+.nfTx b{display:block;font-size:13px;line-height:1.25}
+.nfTx span{display:block;font-size:12px;color:#CFC6B6;margin-top:2px;overflow-wrap:anywhere;white-space:pre-line}
+.nfTx small{display:block;font-size:10px;color:#A39A8C;margin-top:3px}
+.nfItem.un .nfTx b::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#FFD000;margin-left:6px;vertical-align:middle}
+.nfPrefs{border-top:1px solid rgba(242,177,0,.15);padding:8px 14px 14px;font-size:12px;color:#A39A8C;display:flex;flex-wrap:wrap;gap:6px 14px}
+.nfPrefs label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.nfPrefs input{width:auto;margin:0;padding:0}
+</style>
+<div id="nfPanel" onclick="if(event.target===this)nfClose()">
+  <div id="nfSheet">
+    <div class="nfHead"><h3>🔔 Notifications</h3><button class="btn2" onclick="nfClose()">✕</button></div>
+    <div class="nfTabs" id="nfTabs"></div>
+    <div class="nfActs"><button class="btn2" onclick="nfReadAll()">✓ Mark all read</button><button class="btn2" onclick="nfClear()">🗑 Clear all</button><button class="btn2" id="nfPermBtn" onclick="nfAskPerm()">📲 Phone alerts</button></div>
+    <div id="nfList"></div>
+    <div class="nfPrefs">
+      <label><input type="checkbox" id="nfpSound" onchange="nfPref()"> Sound</label>
+      <label><input type="checkbox" id="nfpPlat" onchange="nfPref()"> Platform activity (agents)</label>
+    </div>
+  </div>
+</div>
+<script id="nfScript">
+(function(){
+  var NF_MAX=60, POLL_MS=12000, BASE_TITLE=document.title;
+  var ICON={shop:'🛍',wallet:'💳',account:'👤',platform:'📣'};
+  var TABS=[['all','All'],['shop','Shop'],['wallet','Wallet'],['account','Account'],['platform','Platform']];
+  var tab='all', items=[], uidActive='', isAgent=false, first=true, toasted={}, readSet={}, feedSince=0, busy=false;
+  var DEVICE=(function(){ try{ var d=localStorage.getItem('nfDevice'); if(!d){ d=Math.random().toString(36).slice(2,8); localStorage.setItem('nfDevice',d); } return d; }catch(e){ return 'x'+Math.random().toString(36).slice(2,6); } })();
+
+  function kid(s){ return String(s==null?'':s).replace(/[.#$\[\]\/\s'"\\]/g,'_'); }
+  function isG(id){ return String(id||'').indexOf('guest-')===0; }
+  function mny(n){ return 'GH₵'+(Math.round(Number(n||0)*100)/100).toFixed(2); }
+  function E(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function me(){ try{ return currentUser||''; }catch(e){ return ''; } }
+  function pk(){ return 'nf:'+me(); }
+  function prefs(){ try{ return Object.assign({sound:true,plat:true,sys:true},JSON.parse(localStorage.getItem('nfPrefs')||'{}')); }catch(e){ return {sound:true,plat:true,sys:true}; } }
+  function ago(t){ var s=Math.floor((Date.now()-t)/1000); if(s<60)return 'just now'; if(s<3600)return Math.floor(s/60)+'m ago'; if(s<86400)return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago'; }
+
+  /* ---------- raw cloud helpers (captured BEFORE we wrap putCloud) ---------- */
+  var rawPut=putCloud;
+  function del(path){ return cloudFetch(path,{method:'DELETE'}); }
+
+  /* ---------- PUSH: personal notification ---------- */
+  function push(uid,cat,title,body,key,go){
+    try{
+      if(!uid||isG(uid)||uid==='ADMIN') return;
+      var id=kid(key||('n'+Date.now()+Math.random().toString(36).slice(2,6)));
+      var n={id:id,t:Date.now(),cat:cat,title:title,body:body||'',go:go||''};
+      Promise.resolve(rawPut('/notifs/'+safeKey(uid)+'/'+id,n)).catch(function(){});
+    }catch(e){}
+  }
+  /* ---------- PUSH: anonymous platform activity (agents read this) ---------- */
+  function feed(title,body,key){
+    try{
+      var id=kid(key||('f'+Date.now()+Math.random().toString(36).slice(2,6)));
+      Promise.resolve(rawPut('/feed/'+id,{id:id,t:Date.now(),cat:'platform',title:title,body:body||''})).catch(function(){});
+    }catch(e){}
+  }
+
+  /* ---------- EVENT RULES ---------- */
+  function onDataOrder(o){
+    if(!o||!o.id||!o.status) return;
+    var st=o.status, label=((o.net||'')+' '+(o.size||'')).trim(), ph=o.phone||'', price=mny(o.price), profit=Number(o.profit||0);
+    if(o.shop&&o.seller){
+      var link='Shop: '+o.shop+'\nOrder '+o.id+(ph?'\nTo: '+ph:'');
+      var S={
+        MOOLRE_PENDING:['🛍 New shop order started','A customer is paying '+price+' for '+label+'.\n'+link],
+        PENDING:['💰 Payment received in your shop',label+' · '+price+(profit>0?' · your profit '+mny(profit):'')+'\n'+link+'\nWaiting for delivery.'],
+        SENT:['✅ Shop order delivered',label+' delivered'+(ph?' to '+ph:'')+'.'+(profit>0?'\nProfit '+mny(profit)+' credited to your wallet.':'')],
+        REFUNDED:['↩️ Shop order cancelled / refunded',label+' · '+price+'\n'+link]
+      };
+      if(S[st]) push(o.seller,'shop',S[st][0],S[st][1],'dord_'+o.id+'_'+st,'shoporders');
+    }
+    /* the buyer's own copy */
+    if(o.user&&!isG(o.user)&&o.user!==o.seller){
+      var B={PENDING:['📶 Data order placed',label+(ph?' → '+ph:'')+' · '+price],
+             SENT:['✅ Data delivered',label+(ph?' → '+ph:'')+' has been sent.'],
+             REFUNDED:['↩️ Data order refunded',price+' returned.']};
+      if(B[st]) push(o.user,'account',B[st][0],B[st][1],'dordb_'+o.id+'_'+st,'data');
+    }
+    if(st==='PENDING') feed('📶 New data sale on the platform',label+' · '+(o.shop?'via a reseller shop':'direct order'),'f_dord_'+o.id);
+  }
+
+  function onMarketOrder(o){
+    if(!o||!o.id||!o.status) return;
+    var st=o.status, t=o.title||'product', tot=mny(o.total), qty=o.qty?(' × '+o.qty):'';
+    var k='mord_'+o.id+'_'+st;
+    var buyer=o.buyer&&!isG(o.buyer)?o.buyer:'';
+    var comm=Number(o.commission||0);
+    if(st==='MOOLRE_PENDING'){
+      if(o.agentUser) push(o.agentUser,'shop','🔗 Shared-link customer is paying',t+qty+' · '+tot,k+'_a','market');
+      push(o.seller,'shop','🛒 Customer is checking out',t+qty+' · '+tot,k+'_s','mksales');
+    }
+    if(st==='VERIFY'){ if(buyer) push(buyer,'account','⏳ Order received','Waiting for admin to confirm your payment for '+t+'.',k+'_b','mkorders'); }
+    if(st==='HELD'){
+      push(o.seller,'shop','🛒 New paid order — please ship',t+qty+' · '+tot+(o.delivery&&o.delivery.name?'\nDeliver to: '+o.delivery.name:''),k+'_s','mksales');
+      if(o.agentUser) push(o.agentUser,'shop','🔗 Sale from your shared link',t+qty+' · '+tot+(comm>0?'\nCommission pending: '+mny(comm):''),k+'_a','market');
+      if(buyer) push(buyer,'account','✅ Payment confirmed',t+' is being prepared by the seller.',k+'_b','mkorders');
+    }
+    if(st==='SHIPPED'&&buyer) push(buyer,'account','🚚 Your order is on the way',t,k+'_b','mkorders');
+    if(st==='DELIVERED') push(o.seller,'shop','📦 Buyer confirmed delivery',t+' · waiting for admin to release your payment.',k+'_s','mksales');
+    if(st==='RELEASED'){
+      push(o.seller,'shop','💵 Sale payment released',t+' · '+tot+' (after platform fee).',k+'_s','wallet');
+      if(o.agentUser&&comm>0) push(o.agentUser,'shop','💰 Commission earned',mny(comm)+' from '+t,k+'_a','wallet');
+    }
+    if(st==='REFUNDED'){
+      if(buyer) push(buyer,'account','↩️ Order refunded',t+' · '+tot,k+'_b','wallet');
+      push(o.seller,'shop','↩️ Order refunded',t+' · '+tot,k+'_s','mksales');
+    }
+  }
+
+  function onWithdraw(w){
+    if(!w||!w.id||!w.user||!w.status) return;
+    var M={PENDING:['💸 Withdrawal requested',mny(w.amt)+' to '+(w.num||'')+'. Waiting for admin.'],
+           APPROVED:['✅ Withdrawal approved',mny(w.amt)+' sent to '+(w.name||'')+' '+(w.num||'')],
+           REJECTED:['❌ Withdrawal rejected',mny(w.amt)+' — contact support if you need help.']};
+    if(M[w.status]) push(w.user,'wallet',M[w.status][0],(w.agent?'(Shop profit) ':'')+M[w.status][1],'wd_'+w.id+'_'+w.status,'wallet');
+  }
+  function onDeposit(d){
+    if(!d||!d.id||!d.user||!d.status) return;
+    var M={PENDING:['💳 Deposit submitted',mny(d.amt)+' — waiting for approval.'],
+           APPROVED:['✅ Deposit credited',mny(d.amt)+' added to your wallet.'],
+           AUTO_APPROVED:['✅ Deposit credited',mny(d.amt)+' added to your wallet.'],
+           REJECTED:['❌ Deposit rejected',mny(d.amt)+' could not be verified.'],
+           REJECTED_FAKE:['❌ Deposit rejected',mny(d.amt)+' could not be verified.']};
+    if(M[d.status]) push(d.user,'wallet',M[d.status][0],M[d.status][1],'dep_'+d.id+'_'+d.status,'wallet');
+  }
+  function onCompletion(c){
+    if(!c||!c.id||!c.user) return;
+    var nm=c.title||c.taskTitle||'your task';
+    if(c.status==='APPROVED') push(c.user,'account','✅ Task approved',nm+(c.reward?' · +'+mny(c.reward):''),'comp_'+c.id+'_A','tasks');
+    if(c.status==='REJECTED') push(c.user,'account','❌ Task rejected',nm+' was not accepted.','comp_'+c.id+'_R','tasks');
+  }
+  function onProduct(p){
+    if(!p||!p.id) return;
+    if(p.status==='LIVE'){
+      if(p.seller) push(p.seller,'shop','🟢 Your product is live',p.title||'Product','prod_'+p.id+'_live','mksales');
+      feed('🛒 New product on Buy & Sell',(p.title||'')+(p.price?' · '+mny(p.price):''),'f_prod_'+p.id);
+    }
+    if(p.status==='REJECTED'&&p.seller) push(p.seller,'shop','❌ Product not approved',p.title||'Product','prod_'+p.id+'_rej','mksales');
+  }
+
+  /* ---------- OBSERVE every cloud write (putCloud) ---------- */
+  putCloud=async function(path,data){
+    var r=await rawPut(path,data);
+    try{
+      var p=String(path).split('/').filter(Boolean), isObj=data&&typeof data==='object';
+      if(p[0]==='dataOrders'){
+        if(p.length===2&&isObj) onDataOrder(data);
+        else if(p.length===3&&p[2]==='status') getCloud('/dataOrders/'+p[1]).then(function(o){ if(o) onDataOrder(o); }).catch(function(){});
+      }else if(p[0]==='orders'){
+        if(p.length===2&&isObj) onMarketOrder(data);
+        else if(p.length===3&&p[2]==='status') getCloud('/orders/'+p[1]).then(function(o){ if(o) onMarketOrder(o); }).catch(function(){});
+      }else if(p[0]==='wd'&&p.length===2&&isObj) onWithdraw(data);
+      else if(p[0]==='deposits'&&p.length===2&&isObj) onDeposit(data);
+      else if(p[0]==='completions'&&p.length===2&&isObj) onCompletion(data);
+      else if(p[0]==='products'){
+        if(p.length===2&&isObj) onProduct(data);
+        else if(p.length===3&&p[2]==='status') getCloud('/products/'+p[1]).then(function(o){ if(o) onProduct(o); }).catch(function(){});
+      }else if(p[0]==='tasks'&&p.length===2&&isObj&&data.status==='APPROVED'){
+        feed('📋 New task available',(data.title||'')+(data.reward?' · GH₵'+data.reward:''),'f_task_'+p[1]);
+      }else if(p[0]==='shopOwner'&&p.length===2&&typeof data==='string'){
+        var who=safeDecode(p[1]); if(who===me()) isAgent=true;
+        push(who,'shop','🎉 Your agent shop is live','Your link:\n'+location.origin+location.pathname+'?shop='+data,'shop_'+data,'resell');
+        feed('🆕 A new reseller shop just opened','Shop: '+data,'f_shop_'+data);
+      }else if(p[0]==='delivery'&&isObj&&data.status){
+        feed('🚚 Delivery speed update','Shops now show: '+data.status,'f_deliv_'+Math.floor(Date.now()/60000));
+      }else if(p[0]==='bundles'&&p.length===1){
+        feed('📶 Data prices updated','Check the latest bundle prices.','f_bund_'+Math.floor(Date.now()/60000));
+      }
+    }catch(e){}
+    return r;
+  };
+
+  /* marketplace status moves use mkTx directly */
+  if(typeof mkTx==='function'){ var rawTx=mkTx; mkTx=async function(path,fn){
+    var r=await rawTx.apply(this,arguments);
+    try{ if(r){ var p=String(path).split('/').filter(Boolean);
+      if(p[0]==='orders'&&p[2]==='status') getCloud('/orders/'+p[1]).then(function(o){ if(o) onMarketOrder(o); }).catch(function(){});
+      if(p[0]==='products'&&p[2]==='status') getCloud('/products/'+p[1]).then(function(o){ if(o) onProduct(o); }).catch(function(){});
+    } }catch(e){}
+    return r; }; }
+
+  /* every wallet credit / debit (profits, commissions, refunds, sales) */
+  if(typeof mkWallet==='function'){ var rawW=mkWallet; mkWallet=async function(uid,amt){
+    var ok=await rawW.apply(this,arguments);
+    try{ if(ok&&amt){ var bal=DB.users[uid]&&Number.isFinite(Number(DB.users[uid].balance))?'\nNew balance: '+mny(DB.users[uid].balance):'';
+      push(uid,'wallet',amt>0?'💵 Wallet credited':'➖ Wallet debited',mny(Math.abs(amt))+bal,'w_'+uid+'_'+Date.now()+'_'+Math.round(amt*100),'wallet'); } }catch(e){}
+    return ok; }; }
+
+  /* admin credits / deductions (parsed from the existing admin action) */
+  if(typeof notifyTelegram==='function'){ var rawTg=notifyTelegram; notifyTelegram=function(text){
+    try{ var t=String(text||''), isC=t.indexOf('Admin Credit')>-1, isD=t.indexOf('Admin Deduction')>-1;
+      if(isC||isD){ var m=t.match(/\n(.+?) ([+-]?GH₵-?[\d.,]+)\nNote: ([\s\S]*?)\nNew balance: (GH₵-?[\d.,]+)/);
+        if(m){ var uid=m[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+          push(uid,'wallet',isC?'💵 Admin credited your wallet':'➖ Admin deducted from wallet',m[2].replace('-','')+'\nNote: '+m[3]+'\nNew balance: '+m[4],'adm_'+uid+'_'+Date.now(),'wallet'); } } }catch(e){}
+    return rawTg.apply(this,arguments); }; }
+
+  /* login security alert */
+  if(typeof notifyLogin==='function'){ var rawNL=notifyLogin; notifyLogin=async function(id){
+    try{ push(id,'account','🔐 New login to your account','Signed in on '+new Date().toLocaleString()+'. If this was not you, change your password now.','login_'+kid(id)+'_'+Math.floor(Date.now()/1800000),''); }catch(e){}
+    return rawNL.apply(this,arguments); }; }
+
+  /* someone opens an agent's shop link */
+  if(typeof rsOpen==='function'){ var rawRO=rsOpen; rsOpen=async function(slug){
+    var r=await rawRO.apply(this,arguments);
+    try{ if(typeof rsShop!=='undefined'&&rsShop&&rsShop.owner&&rsShop.owner!==me()&&typeof rsViewing!=='undefined'&&rsViewing)
+      push(rsShop.owner,'shop','👀 Someone is viewing your shop','A visitor opened your shop link.','visit_'+rsViewing+'_'+DEVICE+'_'+Math.floor(Date.now()/3600000),'resell'); }catch(e){}
+    return r; }; }
+  /* someone opens one of an agent's shared product links */
+  if(typeof agOpen==='function'){ var rawAO=agOpen; agOpen=async function(){
+    var r=await rawAO.apply(this,arguments);
+    try{ if(AG_SLUG&&AG_PID) getCloud('/shops/'+AG_SLUG).then(function(sh){ if(sh&&sh.owner&&sh.owner!==me()) push(sh.owner,'shop','👀 Product link opened','A visitor opened your shared product link.','pvisit_'+AG_PID+'_'+DEVICE+'_'+Math.floor(Date.now()/3600000),'resell'); }).catch(function(){}); }catch(e){}
+    return r; }; }
+
+  /* ---------- LOCAL STATE ---------- */
+  function loadState(){
+    try{ readSet=JSON.parse(localStorage.getItem(pk()+':read')||'{}')||{}; }catch(e){ readSet={}; }
+    try{ feedSince=Number(localStorage.getItem(pk()+':feedSince'))||0; }catch(e){ feedSince=0; }
+    if(!feedSince){ feedSince=Date.now(); try{ localStorage.setItem(pk()+':feedSince',String(feedSince)); }catch(e){} }
+  }
+  function saveRead(){ try{ var ks=Object.keys(readSet); if(ks.length>500){ ks.slice(0,ks.length-400).forEach(function(k){ delete readSet[k]; }); } localStorage.setItem(pk()+':read',JSON.stringify(readSet)); }catch(e){} }
+  function unread(i){ if(readSet[i.id]) return false; if(i.cat==='platform'){ if(!prefs().plat) return false; return i.t>feedSince; } return true; }
+  function unreadCount(){ return items.filter(unread).length; }
+
+  /* ---------- BELL + BADGE ---------- */
+  var bell=document.createElement('button'); bell.id='nfBell'; bell.setAttribute('aria-label','Notifications');
+  bell.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="nfBadge"></span>';
+  bell.onclick=function(){ nfOpen(); };
+  var tr=document.querySelector('.topRight'); if(tr) tr.insertBefore(bell,tr.firstChild);
+
+  function badge(){
+    var n=unreadCount(), b=document.getElementById('nfBadge');
+    if(b){ b.innerText=n>99?'99+':n; b.style.display=n?'flex':'none'; }
+    document.title=(n?'('+n+') ':'')+BASE_TITLE;
+    var card=document.getElementById('nfAgCard'); if(card){ var s=card.querySelector('small'); if(s) s.innerText=n?n+' unread':'All caught up'; }
+  }
+
+  /* ---------- PANEL ---------- */
+  function render(){
+    var tb=document.getElementById('nfTabs'), list=document.getElementById('nfList'); if(!tb||!list) return;
+    tb.innerHTML=TABS.map(function(t){ if(t[0]==='platform'&&!isAgent) return ''; var c=items.filter(function(i){ return (t[0]==='all'||i.cat===t[0])&&unread(i); }).length;
+      return '<button class="nfTab'+(tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+(c?' ('+c+')':'')+'</button>'; }).join('');
+    var vis=items.filter(function(i){ return (tab==='all'||i.cat===tab)&&(i.cat!=='platform'||prefs().plat); });
+    list.innerHTML=vis.length?vis.map(function(i){
+      return '<div class="nfItem'+(unread(i)?' un':'')+'" data-id="'+E(i.id)+'"><div class="nfIc">'+(ICON[i.cat]||'🔔')+'</div><div class="nfTx"><b>'+E(i.title)+'</b><span>'+E(i.body)+'</span><small>'+ago(i.t)+'</small></div></div>';
+    }).join(''):'<p class="small" style="text-align:center;padding:30px 10px">No notifications yet.<br>Shop orders, payments, wallet and platform activity will show here.</p>';
+    var pr=prefs(); var s=document.getElementById('nfpSound'), pl=document.getElementById('nfpPlat'); if(s)s.checked=!!pr.sound; if(pl)pl.checked=!!pr.plat;
+    var pb=document.getElementById('nfPermBtn'); if(pb){ var ok=window.Notification&&Notification.permission==='granted'; pb.style.display=window.Notification&&!ok?'':'none'; }
+    var plp=document.getElementById('nfpPlat'); if(plp&&plp.parentNode) plp.parentNode.style.display=isAgent?'':'none';
+  }
+  document.getElementById('nfTabs').addEventListener('click',function(e){ var b=e.target.closest('.nfTab'); if(b){ tab=b.getAttribute('data-tab'); render(); } });
+  document.getElementById('nfList').addEventListener('click',function(e){
+    var el=e.target.closest('.nfItem'); if(!el) return; var id=el.getAttribute('data-id'); var it=items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
+    readSet[id]=1; saveRead(); badge(); render(); go(it.go);
+  });
+  function waitFor(sel,cb,n){ n=n||20; var el=document.querySelector(sel); if(el) return cb(el); if(n<=0) return; setTimeout(function(){ waitFor(sel,cb,n-1); },200); }
+  function go(g){
+    if(!g) return; nfClose();
+    try{
+      if(g==='shoporders'){ showPage('resell'); waitFor('#rsBox .agSec[data-sec="orders"]',function(){ agShow('orders'); }); }
+      else if(g==='resell') showPage('resell');
+      else if(g==='wallet') showPage('wallet');
+      else if(g==='tasks') showPage('tasks');
+      else if(g==='data') showPage('data');
+      else if(g==='market'){ showPage('market'); }
+      else if(g==='mksales'){ showPage('market'); setTimeout(function(){ mkTab('sales'); },150); }
+      else if(g==='mkorders'){ showPage('market'); setTimeout(function(){ mkTab('orders'); },150); }
+    }catch(e){}
+  }
+  window.nfOpen=function(){ document.getElementById('nfPanel').classList.add('show'); render(); poll(); };
+  window.nfClose=function(){ document.getElementById('nfPanel').classList.remove('show'); };
+  window.nfReadAll=function(){ items.forEach(function(i){ readSet[i.id]=1; }); saveRead(); badge(); render(); };
+  window.nfClear=async function(){
+    if(!confirm('Clear all your notifications?')) return;
+    var uid=me(); items.forEach(function(i){ readSet[i.id]=1; }); saveRead();
+    feedSince=Date.now(); try{ localStorage.setItem(pk()+':feedSince',String(feedSince)); }catch(e){}
+    items=items.filter(function(i){ return i.cat==='platform'; }); items=[]; badge(); render();
+    try{ await del('/notifs/'+safeKey(uid)); }catch(e){}
+  };
+  window.nfPref=function(){ try{ localStorage.setItem('nfPrefs',JSON.stringify(Object.assign(prefs(),{sound:document.getElementById('nfpSound').checked,plat:document.getElementById('nfpPlat').checked}))); }catch(e){} badge(); render(); };
+  window.nfAskPerm=function(){ if(!window.Notification) return alert('This browser does not support phone alerts.'); Notification.requestPermission().then(function(p){ render(); if(p==='granted') toast('✅ Phone alerts on'); }); };
+
+  /* ---------- ALERTS ---------- */
+  function beep(){ try{ var A=window.AudioContext||window.webkitAudioContext; if(!A) return; var c=new A(), o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.value=880; g.gain.value=.08; o.connect(g); g.connect(c.destination); o.start(); setTimeout(function(){ o.frequency.value=1175; },110); setTimeout(function(){ o.stop(); c.close(); },240); }catch(e){} }
+  function alertNew(list){
+    if(!list.length) return; var p=prefs();
+    list.slice(0,3).forEach(function(n,i){ setTimeout(function(){ toast(n.title+(n.body?' · '+String(n.body).split('\n')[0].slice(0,60):'')); },i*3700); });
+    if(list.length>3) setTimeout(function(){ toast('🔔 +'+(list.length-3)+' more notifications'); },3*3700);
+    if(p.sound) beep(); try{ if(navigator.vibrate) navigator.vibrate([120,60,120]); }catch(e){}
+    bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
+    if(p.sys&&document.hidden&&window.Notification&&Notification.permission==='granted'){ list.slice(0,3).forEach(function(n){ try{ new Notification(n.title,{body:n.body,tag:n.id}); }catch(e){} }); }
+  }
+
+  /* ---------- POLLING ---------- */
+  async function poll(){
+    var uid=me(); if(!uid||uid!==uidActive||busy) return; busy=true;
+    try{
+      var res=await Promise.all([getCloud('/notifs/'+safeKey(uid)).catch(function(){ return undefined; }), isAgent?getCloud('/feed').catch(function(){ return undefined; }):Promise.resolve(null)]);
+      if(uid!==me()) return;
+      var mine=res[0], fd=res[1];
+      if(mine===undefined&&fd===undefined) return;
+      var mineArr=toArr(mine), fdArr=toArr(fd).map(function(x){ return Object.assign({},x,{cat:'platform'}); });
+      var all=mineArr.concat(fdArr).filter(function(x){ return x&&x.id&&x.t; }).sort(function(a,b){ return b.t-a.t; });
+      items=all;
+      var fresh=all.filter(function(i){ return !toasted[i.id]&&unread(i); });
+      all.forEach(function(i){ toasted[i.id]=1; });
+      if(first){ first=false; if(fresh.length){ var n=fresh.length; setTimeout(function(){ toast('🔔 You have '+n+' unread notification'+(n>1?'s':'')); },900); } }
+      else alertNew(fresh);
+      badge(); if(document.getElementById('nfPanel').classList.contains('show')) render();
+      /* housekeeping: keep stored lists small */
+      if(mineArr.length>NF_MAX){ mineArr.sort(function(a,b){ return a.t-b.t; }).slice(0,mineArr.length-NF_MAX).forEach(function(x){ del('/notifs/'+safeKey(uid)+'/'+kid(x.id)).catch(function(){}); }); }
+      if(isAgent&&fdArr.length>100){ fdArr.sort(function(a,b){ return a.t-b.t; }).slice(0,fdArr.length-80).forEach(function(x){ del('/feed/'+kid(x.id)).catch(function(){}); }); }
+    }catch(e){} finally{ busy=false; }
+  }
+
+  /* ---------- SESSION WATCHER ---------- */
+  function sync(){
+    var main=document.getElementById('main'), show=!!me()&&main&&!main.classList.contains('hidden');
+    bell.style.display=show?'flex':'none';
+    if(show&&uidActive!==me()){
+      uidActive=me(); first=true; items=[]; toasted={}; isAgent=false; loadState(); badge();
+      getCloud('/shopOwner/'+safeKey(uidActive)).then(function(v){ isAgent=!!v; }).catch(function(){}).then(function(){ poll(); });
+    }
+    if(!show&&uidActive){ uidActive=''; items=[]; badge(); }
+  }
+  setInterval(sync,1500); setInterval(poll,POLL_MS);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) poll(); });
+  window.addEventListener('online',poll);
+
+  /* ---------- AGENT DASHBOARD CARD ---------- */
+  function inject(){
+    var grid=document.querySelector('#rsBox .homeGrid'); if(!grid||document.getElementById('nfAgCard')) return;
+    var d=document.createElement('div'); d.className='homeCard h-tasks'; d.id='nfAgCard'; d.onclick=function(){ nfOpen(); };
+    d.innerHTML='<div class="homeIcon"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><b>Notifications</b><br><small>…</small>';
+    grid.insertBefore(d,grid.firstChild); badge();
+  }
+  if(typeof rsPortal==='function'){ var rawRP=rsPortal; rsPortal=async function(){ var r=await rawRP.apply(this,arguments); try{ if(typeof rsMine!=='undefined'&&rsMine){ isAgent=true; inject(); } }catch(e){} return r; }; }
+  window.nfPush=push; window.nfFeed=feed; /* handy for future features: nfPush(userId,'shop','Title','Body') */
+})();
+</script>
+
 </body></html>
