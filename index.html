@@ -3707,7 +3707,7 @@ button.dsChip{cursor:pointer}
   };
 
   /* ---------- admin: Unverified tab ---------- */
-  var list=[], clearedAt=0;
+  var list=[], clearedAt=0, moolreCut=0;
   function adminVisible(){ var m=$('adminMain'); return m&&!m.classList.contains('hidden'); }
   function addUI(){
     var anchor=$('adminTab-verify')||$('adminTab-wallet'); if(!anchor) return;
@@ -3723,13 +3723,34 @@ button.dsChip{cursor:pointer}
     var ao=$('adminDataOrders');
     if(ao&&!$('dhTools')){
       var t=document.createElement('div'); t.id='dhTools';
-      t.innerHTML='<b>🧹 Data purchase history</b><p class="small" id="dhInfo" style="margin:4px 0"></p><div class="vfAct"><button class="btn2 btn-red" id="dhClear">🗑 Clear history</button><button class="btn2" id="dhShow">↺ Show cleared</button></div>';
+      t.innerHTML='<b>🧹 Data purchase history</b><p class="small" id="dhInfo" style="margin:4px 0"></p><div class="vfAct"><button class="btn2 btn-red" id="dhClear">🗑 Clear history</button><button class="btn2" id="dhShow">↺ Show cleared</button></div><div class="vfAct"><button class="btn2 btn-red" id="dhMoolre">🗑 Delete unpaid Moolre orders permanently</button></div><p class="small" style="margin:4px 0 0">Deletes Moolre orders still unpaid after 30 minutes. This cannot be undone.</p>';
       ao.parentNode.insertBefore(t,ao);
-      $('dhClear').onclick=clearHistory; $('dhShow').onclick=showAll; dhInfo();
+      $('dhClear').onclick=clearHistory; $('dhShow').onclick=showAll; $('dhMoolre').onclick=clearMoolre; dhInfo();
     }
   }
   function dhInfo(){ var el=$('dhInfo'); if(el) el.innerText=clearedAt?('Completed orders (sent / refunded) before '+new Date(clearedAt).toLocaleString()+' are hidden. Pending, unverified and unpaid orders always stay.'):'Clears completed (sent / refunded) orders from this list. Pending and unverified orders stay.'; }
-  async function loadClear(){ try{ var v=await getCloud('/cfg/dataClearedAt'); clearedAt=Number(v)||0; }catch(e){} dhInfo(); }
+  async function loadClear(){ try{ var v=await getCloud('/cfg/dataClearedAt'); clearedAt=Number(v)||0; var mv=await getCloud('/cfg/moolreClearedAt'); moolreCut=Number(mv)||0; }catch(e){} dhInfo(); }
+  async function clearMoolre(){
+    var cut=Date.now()-30*60000, btn=$('dhMoolre');
+    try{
+      var all=toArr(await getCloud('/dataOrders'));
+      var del=all.filter(function(o){ return o&&o.status==='MOOLRE_PENDING'&&tsOf(o)<=cut; });
+      if(!del.length) return alert('No unpaid Moolre orders older than 30 minutes.');
+      if(!confirm('Permanently delete '+del.length+' unpaid Moolre order(s)? They were never paid. This cannot be undone.')) return;
+      if(btn){ btn.disabled=true; btn.innerText='Deleting...'; }
+      var failed=0;
+      for(var i=0;i<del.length;i+=10){
+        await Promise.all(del.slice(i,i+10).map(function(o){ return cloudFetch('/dataOrders/'+safeKey(o.id),{method:'DELETE'}).catch(function(){ failed++; }); }));
+      }
+      moolreCut=cut; try{ await putCloud('/cfg/moolreClearedAt',cut); }catch(e){}
+      var gone={}; del.forEach(function(o){ gone[o.id]=1; });
+      DB.dataOrders=toArr(DB.dataOrders).filter(function(o){ return !(o&&gone[o.id]&&o.status==='MOOLRE_PENDING'); });
+      Object.keys(DB.users||{}).forEach(function(u){ if(DB.users[u]&&DB.users[u].dataOrders) DB.users[u].dataOrders=toArr(DB.users[u].dataOrders).filter(function(o){ return !(o&&gone[o.id]&&o.status==='MOOLRE_PENDING'); }); });
+      try{ saveLocal(); renderAdmin(); }catch(e){}
+      toast('🗑 '+(del.length-failed)+' unpaid order(s) deleted'+(failed?' · '+failed+' failed':''));
+    }catch(e){ alert('Could not delete. Check your connection and try again.'); }
+    finally{ if(btn){ btn.disabled=false; btn.innerText='🗑 Delete unpaid Moolre orders permanently'; } }
+  }
   async function clearHistory(){
     if(!confirm('Clear the data purchase history? Completed (sent / refunded) orders will be hidden from this list. Orders waiting to be sent or verified stay, and customers keep their own history.')) return;
     clearedAt=Date.now(); try{ await putCloud('/cfg/dataClearedAt',clearedAt); }catch(e){ return alert('Could not save. Check your connection.'); }
@@ -3785,7 +3806,7 @@ button.dsChip{cursor:pointer}
 
   /* hide completed orders older than the clear time, only inside the admin view */
   var rawADO=allDataOrders;
-  allDataOrders=function(){ var l=rawADO.apply(this,arguments); if(!window.__adminView||!clearedAt) return l; return l.filter(function(o){ return !((o.status==='SENT'||o.status==='REFUNDED')&&tsOf(o)<=clearedAt); }); };
+  allDataOrders=function(){ var l=rawADO.apply(this,arguments); if(!window.__adminView||(!clearedAt&&!moolreCut)) return l; return l.filter(function(o){ return !(clearedAt&&(o.status==='SENT'||o.status==='REFUNDED')&&tsOf(o)<=clearedAt)&&!(moolreCut&&o.status==='MOOLRE_PENDING'&&tsOf(o)<=moolreCut); }); };
   var rawRA=renderAdmin;
   renderAdmin=function(){
     window.__adminView=true; var r;
