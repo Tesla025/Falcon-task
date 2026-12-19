@@ -2,8 +2,8 @@
 // Sends a Telegram message to you. The bot token stays here on the server.
 //
 // Vercel environment variables (both required):
-//   TELEGRAM_BOT_TOKEN   the NEW token from BotFather
-//   TELEGRAM_CHAT_ID     your chat id
+//   TELEGRAM_BOT_TOKEN   9048439997:AAGd7iPXZPLhYL2nu69X7SXY4Ib6XNqV9bc
+//   TELEGRAM_CHAT_ID     6673003804
 
 const hits = new Map(); // best-effort rate limit per visitor
 
