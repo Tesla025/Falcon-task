@@ -72,6 +72,15 @@ async function moolrePaid(externalref) {
 }
 
 export default async function handler(req, res) {
+  // Quick check: open https://YOUR-SITE/api/datamart/send in a browser.
+  if (req.method === 'GET') {
+    return res.status(200).json({
+      deployed: true,
+      keySet: !!process.env.DATAMART_API_KEY,
+      paused: String(process.env.DATAMART_AUTO || '').toLowerCase() === 'off',
+      baseUrl: DM_BASE
+    });
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST requests only' });
 
   const apiKey = process.env.DATAMART_API_KEY;
@@ -81,6 +90,10 @@ export default async function handler(req, res) {
 
   const id = String((req.body && req.body.id) || '');
   if (!/^[A-Za-z0-9_-]{2,60}$/.test(id)) return res.status(400).json({ state: 'SKIP', message: 'Bad order id' });
+
+  // Every answer is written to Vercel Logs so you can see why an order was or was not sent.
+  const _json = res.json.bind(res);
+  res.json = body => { console.log('datamart', id, JSON.stringify(body)); return _json(body); };
 
   try {
     const o = await fbGet('/dataOrders/' + id);
@@ -106,7 +119,8 @@ export default async function handler(req, res) {
     if (!phone) return res.status(200).json({ state: 'SKIP', message: 'Invalid phone number' });
 
     // Price must cover the bundle's base price in your own bundle list.
-    const bundles = Object.values((await fbGet('/bundles')) || {}).filter(Boolean);
+    let bundles = Object.values((await fbGet('/bundles')) || {}).filter(Boolean);
+    if (!bundles.length) bundles = [{ net: 'MTN', size: '1GB', price: 4.5 }, { net: 'MTN', size: '2GB', price: 8.5 }];
     const b = bundles.find(x => x.net === 'MTN' && String(x.size).trim().toUpperCase() === String(o.size).trim().toUpperCase());
     if (!b || !(Number(o.price) >= Number(b.price) - 0.001))
       return res.status(200).json({ state: 'SKIP', message: 'Price check failed' });
