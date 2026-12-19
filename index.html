@@ -4063,7 +4063,11 @@ button.dsChip{cursor:pointer}
   var cache={}, busy=false, TTL=10*60*1000, alerted=false;
   function isMtn(net){ var n=String(net||''); return !(/telecel|airtel|\bat\b|check/i.test(n)); }
   function is1gb(s){ return /^\s*1\s*GB\s*$/i.test(String(s||'')); }
-  function say(m){ try{ toast(m); }catch(e){} }
+  function say(m){ try{
+    var d=document.getElementById('dmChk');
+    if(!d){ d=document.createElement('div'); d.id='dmChk'; d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:90px;max-width:88%;z-index:2147483647;background:#1C1916;color:#F2B100;border:1px solid #F2B100;border-radius:12px;padding:10px 14px;font:600 13px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)'; document.body.appendChild(d); }
+    d.textContent=m; d.style.display='block'; clearTimeout(d._t); d._t=setTimeout(function(){ d.style.display='none'; },6000);
+  }catch(e){} }
 
   async function lookup(phone){
     var c=cache[phone]; if(c&&Date.now()-c.t<TTL) return {d:c.d,src:c.src};
