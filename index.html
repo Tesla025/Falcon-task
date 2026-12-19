@@ -2552,7 +2552,7 @@ function agPick(pid){ AG_PID=pid; AG_SLUG=rsViewing; agFromShop=true; document.g
     if(o.user&&!isG(o.user)&&o.user!==o.seller){
       var B={PENDING:['📶 Data order placed',label+(ph?' → '+ph:'')+' · '+price],
              SENT:['✅ Data delivered',label+(ph?' → '+ph:'')+' has been sent.'],
-             REFUNDED:['↩️ Data order refunded',price+' returned.']};
+             REFUNDED:(o.noRefund?['↩️ Data order cancelled','Admin will send your money back manually.']:['↩️ Data order refunded',price+' returned.'])};
       if(B[st]) push(o.user,'account',B[st][0],B[st][1],'dordb_'+o.id+'_'+st,'data');
     }
     if(st==='PENDING') feed('📶 New data sale on the platform',label+' · '+(o.shop?'via a reseller shop':'direct order'),'f_dord_'+o.id);
@@ -3981,6 +3981,79 @@ button.dsChip{cursor:pointer}
   var wasVis=false;
   setInterval(function(){ var m=document.getElementById('adminMain'); var v=!!(m&&!m.classList.contains('hidden')); if(v&&!wasVis) sweep(); wasVis=v; },2000);
   setInterval(sweep,30000); setTimeout(sweep,5000);
+})();
+</script>
+
+<script>
+/* ===== Admin: cancel an order WITHOUT refund (for manual MoMo refunds) ===== */
+(function(){
+  async function cancelNoRefund(id){
+    var o=allDataOrders().find(function(x){ return x.id===id; });
+    if(!o) return alert('Order not found. Tap "Load All From Server" and try again.');
+    if(o.status!=='PENDING'&&o.status!=='UNVERIFIED') return alert('This order is already '+o.status+'.');
+    var guest=!!o.guest||String(o.user||'').indexOf('guest-')===0;
+    var who=guest?('MoMo payer '+(o.payer||'')):o.user;
+    if(!confirm('Cancel WITHOUT refund?\n\n'+(o.net||'')+' '+(o.size||'')+' → '+(o.phone||'')+' · GH₵'+o.price+'\n'+who+' will NOT be credited. You will pay them back manually.')) return;
+    var ok;
+    try{ ok=await mkTx('/dataOrders/'+safeKey(o.id)+'/status',function(v){ return (v==='PENDING'||v==='UNVERIFIED')?'REFUNDED':undefined; }); }
+    catch(e){ return alert('Network error. Nothing was changed.'); }
+    if(!ok) return alert('This order was just updated. Refresh and try again.');
+    o.status='REFUNDED'; o.noRefund=true; o.refund='manual'; o.manualPaid=false; o.cancelledAt=Date.now();
+    try{ await rsPay(o,-1); }catch(e){}
+    if(!guest&&o.user){
+      try{
+        var su=await getCloud('/users/'+safeKey(o.user)); if(su&&su.id) DB.users[o.user]=su;
+        var u=fixUser(o.user), uu=toArr(u.dataOrders).find(function(x){ return x&&x.id===o.id; });
+        if(uu){ uu.status='REFUNDED'; uu.noRefund=true; }
+        await patchUser(o.user);
+      }catch(e){}
+    }
+    await patchListItem('dataOrders',o);
+    try{ notifyTelegram('🚫 <b>Order cancelled, NO refund</b>\nGH₵'+esc(o.price)+' · '+esc(who)+'\nPay them back manually.'); }catch(e){}
+    try{ renderAdmin(); }catch(e){}
+    var r=document.querySelector('#unvAdmin [data-a="reload"]'); if(r) r.click();
+    alert('Order cancelled. No wallet credit was made. Pay the person manually, then tap "Mark paid" under Manual refunds to pay.');
+  }
+  async function markManualPaid(id){
+    var o=allDataOrders().find(function(x){ return x.id===id; }); if(!o) return;
+    if(!confirm('Have you paid GH₵'+o.price+' back to '+(o.guest?(o.payer||'the payer'):o.user)+'?')) return;
+    o.manualPaid=true; o.manualPaidAt=Date.now();
+    await patchListItem('dataOrders',o);
+    try{ renderAdmin(); }catch(e){}
+    drawManualBox();
+  }
+  window.cancelNoRefund=cancelNoRefund; window.markManualPaid=markManualPaid;
+
+  function drawManualBox(){
+    var ao=document.getElementById('adminDataOrders'); if(!ao||!ao.parentNode) return;
+    var box=document.getElementById('manualRefundBox');
+    if(!box){ box=document.createElement('div'); box.id='manualRefundBox'; ao.parentNode.insertBefore(box,ao); }
+    var list=allDataOrders().filter(function(o){ return o&&o.noRefund&&!o.manualPaid; });
+    var html=list.length?'<div class="card"><h3>💸 Manual refunds to pay ('+list.length+')</h3>'+list.map(function(o){
+      var guest=!!o.guest||String(o.user||'').indexOf('guest-')===0;
+      return '<div class="whiteRow"><div><b>GH₵'+esc(o.price)+'</b> · '+esc((o.net||'')+' '+(o.size||''))+'<br><small>'+(guest?'MoMo payer: '+esc(o.payer||'')+' (ID '+esc(o.txn||'')+')':'Agent: '+esc(o.user))+' · to '+esc(o.phone||'')+'</small></div><button class="btn2" style="background:#1C1916;color:#F2B100" onclick="markManualPaid(\''+esc(o.id)+'\')">✅ Mark paid</button></div>';
+    }).join('')+'</div>':'';
+    if(box.__h!==html){ box.innerHTML=html; box.__h=html; }
+  }
+
+  function addButtons(){
+    document.querySelectorAll('#adminDataOrders button[onclick^="refundData("]').forEach(function(b){
+      if(b.nextElementSibling&&b.nextElementSibling.classList.contains('nrBtn')) return;
+      var m=(b.getAttribute('onclick')||'').match(/refundData\('([^']+)'\)/); if(!m) return;
+      var n=document.createElement('button'); n.className='btn2 btn-red nrBtn'; n.textContent='🚫 No refund';
+      n.setAttribute('onclick',"cancelNoRefund('"+m[1]+"')"); b.after(' ',n);
+    });
+    document.querySelectorAll('#unvAdmin button[data-a="refund"]').forEach(function(b){
+      if(b.nextElementSibling&&b.nextElementSibling.classList.contains('nrBtn')) return;
+      var id=b.getAttribute('data-id'); if(!id) return;
+      var n=document.createElement('button'); n.className='btn2 btn-red nrBtn'; n.textContent='🚫 Cancel, no refund';
+      n.addEventListener('click',function(e){ e.stopPropagation(); cancelNoRefund(id); }); b.after(n);
+    });
+  }
+  function tick(){ try{ var ao=document.getElementById('adminDataOrders'); if(ao&&ao.offsetParent!==null){ addButtons(); drawManualBox(); } }catch(e){} }
+  var rawRA2=renderAdmin;
+  renderAdmin=function(){ var r=rawRA2.apply(this,arguments); try{ tick(); }catch(e){} return r; };
+  setInterval(tick,1500);
 })();
 </script>
 
