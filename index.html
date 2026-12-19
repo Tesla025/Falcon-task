@@ -3832,6 +3832,7 @@ button.dsChip{cursor:pointer}
 /* ===== DataMart auto-send for MTN orders ===== */
 (function(){
   var busy={};
+  var DM_LOW=20; /* warn on Telegram when DataMart balance drops below GH₵20 (change this number if you like) */
   function sizeOk(s){ return /^\s*\d+(\.\d+)?\s*GB\s*$/i.test(s||''); }
   function isAuto(o){ return !!(o&&o.id&&o.net==='MTN'&&o.status==='PENDING'&&!o.rewardRedeem&&sizeOk(o.size)); }
   function tsOfId(id){ return Number(String(id||'').replace(/\D/g,''))||0; }
@@ -3848,7 +3849,7 @@ button.dsChip{cursor:pointer}
   }
 
   /* same bookkeeping as "Mark Sent", without the pop-ups */
-  async function finish(id){
+  async function finish(id,bal){
     var flipped=false;
     try{ flipped=await mkTx('/dataOrders/'+safeKey(id)+'/status',function(v){ return v==='PENDING'?'SENT':undefined; }); }catch(e){ return; }
     if(!flipped) return; /* another device already finished it */
@@ -3863,9 +3864,17 @@ button.dsChip{cursor:pointer}
       await patchUser(o.user);
     }
     await patchListItem('dataOrders',o);
-    try{ notifyTelegram('✅ <b>Data Sent (auto)</b>\n'+esc(o.net)+' '+esc(o.size)+' to '+esc(o.phone)+'\nUser: '+esc(o.user)); }catch(e){}
+    try{ notifyTelegram('✅ <b>Data Sent (auto)</b>\n'+esc(o.net)+' '+esc(o.size)+' to '+esc(o.phone)+'\nUser: '+esc(o.user)+(bal!=null?'\nDataMart balance: GH₵'+Number(bal).toFixed(2):'')); }catch(e){}
     try{ if(typeof renderAdmin==='function') renderAdmin(); }catch(e){}
     try{ if(typeof norm==='function'&&norm(currentUser)===norm(o.user)){ updateUI(); renderBundles(); } }catch(e){}
+  }
+
+  /* after DataMart accepts an order: low-balance warning (once, when it crosses the line) + bookkeeping */
+  async function afterSend(id,j){
+    if(j.fresh&&j.balance!=null&&j.balanceBefore!=null&&Number(j.balanceBefore)>=DM_LOW&&Number(j.balance)<DM_LOW){
+      try{ notifyTelegram('⚠️ <b>DataMart balance is low</b>\nOnly GH₵'+Number(j.balance).toFixed(2)+' left. Top up soon so MTN orders keep sending.'); }catch(e){}
+    }
+    await finish(id,j.fresh?j.balance:null);
   }
 
   async function send(id){
@@ -3874,9 +3883,9 @@ button.dsChip{cursor:pointer}
       if(!(await autoFrom())) return;
       var r=await fetch('/api/datamart/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
       var j={}; try{ j=await r.json(); }catch(e){}
-      if(j.state==='SUCCESS') await finish(id);
+      if(j.state==='SUCCESS') await afterSend(id,j);
       else if(j.state==='FAILED'&&j.fresh){
-        try{ notifyTelegram('⚠️ <b>DataMart could not send</b>\nOrder '+esc(id)+'\n'+esc(j.message||'')+'\nSend it manually or refund.'); }catch(e){}
+        try{ notifyTelegram('⚠️ <b>DataMart could not send</b>\nOrder '+esc(id)+'\n'+esc(j.message||'')+'\nTop up DataMart, then tap Retry at the top of Admin. Or refund.'); }catch(e){}
       }
     }catch(e){}
     finally{ setTimeout(function(){ delete busy[id]; },20000); }
@@ -3893,18 +3902,54 @@ button.dsChip{cursor:pointer}
     return r;
   };
 
+  /* admin: "Retry DataMart" for orders DataMart refused (for example when its wallet was empty) */
+  function say(m){ try{ toast(m); }catch(e){ alert(m); } }
+  async function retry(id){
+    try{
+      var r=await fetch('/api/datamart/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,retry:true})});
+      var j={}; try{ j=await r.json(); }catch(e){}
+      if(j.state==='SUCCESS'){ await afterSend(id,j); say('✅ Sent to DataMart'); }
+      else say('❌ '+(j.message||'Could not send'));
+    }catch(e){ say('❌ Network error. Try again.'); }
+    sweep();
+  }
+  function failBox(){
+    var b=document.getElementById('dmFailBox'); if(b) return b;
+    var a=document.getElementById('syncStatus3'); if(!a||!a.parentNode) return null;
+    b=document.createElement('div'); b.id='dmFailBox'; b.className='card hidden';
+    b.addEventListener('click',function(e){
+      var t=e.target.closest('[data-dm]'); if(!t) return;
+      var ids=t.getAttribute('data-dm')==='all'?(b.getAttribute('data-ids')||'').split(','):[t.getAttribute('data-dm')];
+      t.disabled=true; t.innerText='⏳ Sending...';
+      (async function(){ for(var i=0;i<ids.length;i++){ if(ids[i]) await retry(ids[i]); } })();
+    });
+    a.parentNode.insertBefore(b,a.nextSibling); return b;
+  }
+  function drawFails(list){
+    var b=failBox(); if(!b) return;
+    if(!list.length){ b.classList.add('hidden'); b.innerHTML=''; return; }
+    b.setAttribute('data-ids',list.map(function(o){ return o.id; }).join(','));
+    b.innerHTML='<h3 style="margin:0 0 6px">⚠️ DataMart could not send ('+list.length+')</h3><p class="small" style="margin:0 0 6px">Top up your DataMart wallet, then tap Retry. These customers have already paid.</p>'+
+      list.map(function(o){
+        return '<div class="whiteRow"><div><b>'+esc(o.net)+' '+esc(o.size)+'</b> → '+esc(o.phone)+'<br><small>'+esc((o.dm&&o.dm.message)||'Refused by DataMart')+'</small></div><button class="btn2" data-dm="'+esc(o.id)+'">🔁 Retry</button></div>';
+      }).join('')+(list.length>1?'<button class="btn btn-green" data-dm="all">🔁 Retry all ('+list.length+')</button>':'');
+    b.classList.remove('hidden');
+  }
+
   /* safety net while the admin page is open: finish delivered orders, retry unanswered ones */
   async function sweep(){
     var m=document.getElementById('adminMain'); if(!m||m.classList.contains('hidden')) return;
     try{
       var from=await autoFrom(); if(!from) return;
-      var all=toArr(await getCloud('/dataOrders'));
+      var all=toArr(await getCloud('/dataOrders')), fails=[];
       for(var i=0;i<all.length;i++){
         var o=all[i]; if(!isAuto(o)||tsOfId(o.id)<from) continue;
         var s=o.dm&&o.dm.state;
         if(s==='SUCCESS') await finish(o.id);
         else if(!s||s==='SENDING') await send(o.id);
+        else if(s==='FAILED') fails.push(o);
       }
+      drawFails(fails);
     }catch(e){}
   }
   setInterval(sweep,30000); setTimeout(sweep,5000);
