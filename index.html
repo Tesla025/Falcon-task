@@ -3377,10 +3377,10 @@ button.dsChip{cursor:pointer}
   function toArr2(o){ return Object.keys(o||{}).map(function(k){ return o[k]; }).filter(function(x){ return x&&typeof x==='object'; }); }
 
   /* =====================  AGENT SIDE  ===================== */
-  var tab='single', hist=[], histLoaded=false, parsed=null, openId='';
+  var tab='single', hist=[], histLoaded=false, parsed=null, openId='', unvList=[], unvLoaded=false;
   function sectionHTML(){
     return '<div class="card agSec hidden" data-sec="verify" id="vfSec"><b>✅ Verify phone numbers</b><p class="small">Send your customers\' numbers to admin for verification. Submit one number, or a whole list at once.</p>'+
-      '<div class="vfTabs"><button data-t="single">Single</button><button data-t="bulk">Bulk</button><button data-t="hist">History</button></div><div id="vfPane"></div></div>';
+      '<div class="vfTabs"><button data-t="single">Single</button><button data-t="bulk">Bulk</button><button data-t="hist">History</button><button data-t="unv" id="vfUnvTab">Unverified</button></div><div id="vfPane"></div></div>';
   }
   function injectAgent(){
     var box=$('rsBox'); if(!box) return;
@@ -3396,7 +3396,7 @@ button.dsChip{cursor:pointer}
     var s=$('vfSec');
     s.addEventListener('click',function(e){
       var t=e.target.closest('[data-t],[data-act]'); if(!t) return;
-      if(t.hasAttribute('data-t')){ tab=t.getAttribute('data-t'); if(tab==='hist') loadHist(true); renderPane(); return; }
+      if(t.hasAttribute('data-t')){ tab=t.getAttribute('data-t'); if(tab==='hist') loadHist(true); if(tab==='unv') loadUnv(); renderPane(); return; }
       var a=t.getAttribute('data-act'), id=t.getAttribute('data-id');
       if(a==='one') submitOne();
       else if(a==='check') checkBulk();
@@ -3405,6 +3405,9 @@ button.dsChip{cursor:pointer}
       else if(a==='open'){ openId=(openId===id)?'':id; renderPane(); }
       else if(a==='copy'){ var b=hist.filter(function(x){ return x.id===id; })[0]; if(b) copy(b.nums.filter(function(x){ return x.s===t.getAttribute('data-k'); }).map(function(x){ return x.n; }).join('\n')||''); }
       else if(a==='reload') loadHist(true);
+      else if(a==='uload') loadUnv();
+      else if(a==='sendnum') sendNum(t.getAttribute('data-n'));
+      else if(a==='reqref') reqRefund(id);
     });
     s.addEventListener('input',function(e){ if(e.target.id==='vfOne'){ var r=norm(e.target.value), el=$('vfOneNet'); if(el) el.innerHTML=r&&r.n?'<span class="vfNet">'+r.net+'</span> '+r.n:(r&&r.bad?'<span style="color:#ff8a7c">Not a valid Ghana number</span>':''); } });
     s.addEventListener('change',function(e){
@@ -3416,7 +3419,7 @@ button.dsChip{cursor:pointer}
     s.querySelectorAll('.vfTabs button').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-t')===tab); });
     if(tab==='single'){
       p.innerHTML='<label>Phone number</label><input id="vfOne" type="tel" inputmode="tel" placeholder="e.g. 0241234567"><div id="vfOneNet" class="small" style="margin:4px 0"></div>'+
-        '<label>Customer name (optional)</label><input id="vfName" placeholder="Name"><button class="btn btn-green" data-act="one">Submit for verification</button>';
+        '<button class="btn btn-green" data-act="one">Submit for verification</button>';
     }else if(tab==='bulk'){
       var h='<label>Paste numbers (one per line, or separated by commas / spaces)</label><textarea id="vfBulk" placeholder="0241234567&#10;0551234567&#10;+233201234567"></textarea>'+
         '<label style="margin-top:6px">…or upload a .txt / .csv file</label><input id="vfFile" type="file" accept=".txt,.csv,text/plain,text/csv">'+
@@ -3427,6 +3430,14 @@ button.dsChip{cursor:pointer}
           (parsed.valid.length?'<button class="btn btn-green" data-act="sendbulk">Submit '+parsed.valid.length+' numbers</button>':'<p class="small">No valid numbers to submit.</p>')+'</div>';
       }
       var keep=$('vfBulk')?$('vfBulk').value:''; p.innerHTML=h; if(keep&&$('vfBulk')) $('vfBulk').value=keep;
+    }else if(tab==='unv'){
+      if(!unvLoaded){ p.innerHTML='<p class="small">Loading...</p>'; return; }
+      if(!unvList.length){ p.innerHTML='<p class="small">No orders on hold. Orders appear here when the number is not verified yet.</p><button class="btn2" data-act="uload">🔄 Refresh</button>'; return; }
+      p.innerHTML='<p class="small">These orders are on hold because the number is not verified. Send the number for verification, or request a refund (credited to the wallet automatically).</p><button class="btn2" data-act="uload" style="margin-bottom:4px">🔄 Refresh</button>'+unvList.map(function(o){
+        var lab=((o.net||'')+' '+(o.size||'')).trim(), mine=o.user===me();
+        return '<div class="vfBatch"><b>'+E(lab)+'</b> → <code>'+E(o.phone)+'</code><br><small style="color:#A39A8C">GH₵'+E(o.price)+' · '+(mine?'Your purchase':'Customer order')+' · '+E(o.time||'')+'</small>'+
+          (o.refundReq?'<p class="small" style="margin:6px 0 0">⏳ Refund requested. Admin will return the money.</p>':'<div class="vfAct"><button class="btn2" data-act="sendnum" data-n="'+E(o.phone)+'">🔎 Submit number</button><button class="btn2 btn-red" data-act="reqref" data-id="'+E(o.id)+'">↩ Request refund</button></div>')+'</div>';
+      }).join('');
     }else{
       if(!histLoaded){ p.innerHTML='<p class="small">Loading...</p>'; return; }
       if(!hist.length){ p.innerHTML='<p class="small">No submissions yet.</p><button class="btn2" data-act="reload">🔄 Refresh</button>'; return; }
@@ -3434,7 +3445,7 @@ button.dsChip{cursor:pointer}
         var open=openId===b.id;
         return '<div class="vfBatch"><div class="vfHd" data-act="open" data-id="'+E(b.id)+'"><div><b>'+(b.type==='bulk'?'📋 Bulk · '+b.count+' numbers':'📱 Single · '+E((b.nums[0]||{}).n))+'</b><br><small style="color:#A39A8C">'+when(b.createdAt)+'</small></div><div>'+chips(b)+'</div></div>'+
           (b.note?'<p class="small" style="margin:6px 0 0">💬 Admin: '+E(b.note)+'</p>':'')+
-          (open?'<div class="vfNums">'+b.nums.map(function(x){ return '<div class="vfRow"><span><code>'+E(x.n)+'</code><span class="vfNet">'+E(x.net||'')+'</span>'+(x.nm?' <small style="color:#A39A8C">'+E(x.nm)+'</small>':'')+'</span><span class="vfS '+x.s.toLowerCase()+'">'+(x.s==='V'?'✅ Verified':x.s==='X'?'❌ Invalid':'⏳ Pending')+'</span></div>'; }).join('')+'</div>'+
+          (open?'<div class="vfNums">'+b.nums.map(function(x){ return '<div class="vfRow"><span><code>'+E(x.n)+'</code><span class="vfNet">'+E(x.net||'')+'</span>'+'</span><span class="vfS '+x.s.toLowerCase()+'">'+(x.s==='V'?'✅ Verified':x.s==='X'?'❌ Invalid':'⏳ Pending')+'</span></div>'; }).join('')+'</div>'+
             '<div class="vfAct"><button class="btn2" data-act="copy" data-id="'+E(b.id)+'" data-k="V">📋 Copy verified</button><button class="btn2" data-act="copy" data-id="'+E(b.id)+'" data-k="X">📋 Copy invalid</button></div>':'')+'</div>';
       }).join('');
     }
@@ -3444,17 +3455,33 @@ button.dsChip{cursor:pointer}
     try{ var all=await getCloud('/verif/'+safeKey(me())); hist=toArr2(all).filter(function(b){ return b.id&&b.nums; }).sort(function(a,b){ return b.createdAt-a.createdAt; }); histLoaded=true; }catch(e){}
     if(tab==='hist') renderPane();
   }
+  async function loadUnv(){
+    try{ unvList=await window.unvMine(); unvLoaded=true; }catch(e){}
+    var b=$('vfUnvTab'); if(b) b.innerText='Unverified'+(unvList.length?' ('+unvList.length+')':'');
+    if(tab==='unv') renderPane();
+  }
+  async function sendNum(raw){
+    var r=norm(raw); if(!r||r.bad) return alert('This order has an invalid number.');
+    if(!histLoaded) await loadHist();
+    var kn=known(); if(kn[r.n]==='P') return toast('⏳ Already submitted. Waiting for admin.'); if(kn[r.n]==='V') return toast('✅ Already verified.');
+    try{ await send([r],'single'); toast('✅ Number submitted for verification'); }catch(e){ alert('Could not submit. Try again.'); }
+  }
+  async function reqRefund(id){
+    if(!confirm('Request a refund for this order? If it was paid from a wallet, the money is returned automatically.')) return;
+    try{ var r=await window.unvAgentRefund(id); alert(r.msg); loadUnv(); }catch(e){ alert('Could not process the refund. Try again.'); }
+  }
   function known(){ var m={}; hist.forEach(function(b){ (b.nums||[]).forEach(function(x){ if(x.s!=='X') m[x.n]=x.s; }); }); return m; }
-  function checkBulk(){
-    var ta=$('vfBulk'); var pr=parseList(ta?ta.value:''); var kn=known(); var valid=[],skipped=0;
-    pr.valid.forEach(function(r){ if(kn[r.n]) skipped++; else valid.push(r); });
+  async function checkBulk(){
+    var ta=$('vfBulk'); var pr=parseList(ta?ta.value:''); var kn=known(); var valid=[],skipped=0, reg={};
+    try{ reg=(await getCloud('/verifiedNums'))||{}; }catch(e){}
+    pr.valid.forEach(function(r){ if(kn[r.n]||reg[r.n]) skipped++; else valid.push(r); });
     var cut=0; if(valid.length>MAX_BULK){ cut=valid.length-MAX_BULK; valid=valid.slice(0,MAX_BULK); }
     parsed={valid:valid,bad:pr.bad,dup:pr.dup,skipped:skipped,cut:cut}; renderPane();
   }
   async function send(list,type,note){
     var id='V'+Date.now()+Math.random().toString(36).slice(2,5);
     var sh=''; try{ sh=(typeof rsMine!=='undefined'&&rsMine&&rsMine.slug)||''; }catch(e){}
-    var b={id:id,agent:me(),agentName:agName(me()),shop:sh,type:type,count:list.length,createdAt:Date.now(),status:'PENDING',nums:list.map(function(x){ var o={n:x.n,net:x.net,s:'P'}; if(x.nm) o.nm=x.nm; return o; })};
+    var b={id:id,agent:me(),agentName:agName(me()),shop:sh,type:type,count:list.length,createdAt:Date.now(),status:'PENDING',nums:list.map(function(x){ return {n:x.n,net:x.net,s:'P'}; })};
     await putCloud('/verif/'+safeKey(me())+'/'+id,b);
     hist.unshift(b); histLoaded=true;
     try{ notifyTelegram('🔎 <b>Number verification</b>\nAgent: '+E(agName(me()))+' ('+E(me())+')\n'+(type==='bulk'?'Bulk · '+list.length+' numbers':'Single · '+list[0].n)); }catch(e){}
@@ -3464,9 +3491,8 @@ button.dsChip{cursor:pointer}
     var inp=$('vfOne'); if(!inp) return; var r=norm(inp.value);
     if(!r||r.bad) return alert('Enter a valid Ghana number, e.g. 0241234567');
     var kn=known(); if(!histLoaded) await loadHist();
-    kn=known(); if(kn[r.n]==='V') return alert('✅ This number is already verified.'); if(kn[r.n]==='P') return alert('⏳ This number is already waiting for verification.');
-    r.nm=($('vfName')&&$('vfName').value.trim().slice(0,40))||'';
-    try{ await send([r],'single'); toast('✅ Submitted for verification'); inp.value=''; if($('vfName')) $('vfName').value=''; if($('vfOneNet')) $('vfOneNet').innerHTML=''; }catch(e){ alert('Could not submit. Check your connection and try again.'); }
+    kn=known(); try{ if(await getCloud('/verifiedNums/'+r.n)) return alert('✅ This number is already verified.'); }catch(e){} if(kn[r.n]==='V') return alert('✅ This number is already verified.'); if(kn[r.n]==='P') return alert('⏳ This number is already waiting for verification.');
+    try{ await send([r],'single'); toast('✅ Submitted for verification'); inp.value=''; if($('vfOneNet')) $('vfOneNet').innerHTML=''; }catch(e){ alert('Could not submit. Check your connection and try again.'); }
   }
   async function submitBulk(){
     if(!parsed||!parsed.valid.length) return;
@@ -3475,7 +3501,7 @@ button.dsChip{cursor:pointer}
   }
 
   if(typeof rsPortal==='function'){ var rawRP=rsPortal; rsPortal=async function(){ var r=await rawRP.apply(this,arguments); try{ injectAgent(); }catch(e){} return r; }; }
-  if(typeof agShow==='function'){ var rawAS=agShow; agShow=function(k){ var r=rawAS.apply(this,arguments); if(k==='verify'){ try{ injectAgent(); if(!histLoaded) loadHist(); renderPane(); }catch(e){} } return r; }; }
+  if(typeof agShow==='function'){ var rawAS=agShow; agShow=function(k){ var r=rawAS.apply(this,arguments); if(k==='verify'){ try{ injectAgent(); if(!histLoaded) loadHist(); loadUnv(); renderPane(); }catch(e){} } return r; }; }
 
   /* =====================  ADMIN SIDE  ===================== */
   var all=[], flt='open', openA='', cur=null, q='';
@@ -3509,7 +3535,7 @@ button.dsChip{cursor:pointer}
   function detail(){
     if(!cur) return '';
     var b=cur;
-    return '<div class="vfNums">'+b.nums.map(function(x,i){ return '<div class="vfRow"><span><code>'+E(x.n)+'</code><span class="vfNet">'+E(x.net||'')+'</span>'+(x.nm?' <small style="color:#A39A8C">'+E(x.nm)+'</small>':'')+'</span><span class="vfBtns"><span class="vfS '+x.s.toLowerCase()+'">'+(x.s==='V'?'✅':x.s==='X'?'❌':'⏳')+'</span><button class="btn2" data-a="set" data-i="'+i+'" data-s="V">✅</button><button class="btn2" data-a="set" data-i="'+i+'" data-s="X">❌</button><button class="btn2" data-a="set" data-i="'+i+'" data-s="P">↺</button></span></div>'; }).join('')+'</div>'+
+    return '<div class="vfNums">'+b.nums.map(function(x,i){ return '<div class="vfRow"><span><code>'+E(x.n)+'</code><span class="vfNet">'+E(x.net||'')+'</span>'+'</span><span class="vfBtns"><span class="vfS '+x.s.toLowerCase()+'">'+(x.s==='V'?'✅':x.s==='X'?'❌':'⏳')+'</span><button class="btn2" data-a="set" data-i="'+i+'" data-s="V">✅</button><button class="btn2" data-a="set" data-i="'+i+'" data-s="X">❌</button><button class="btn2" data-a="set" data-i="'+i+'" data-s="P">↺</button></span></div>'; }).join('')+'</div>'+
       '<div class="vfAct"><button class="btn2" data-a="all" data-s="V">✅ Verify all pending</button><button class="btn2" data-a="all" data-s="X">❌ Invalid all pending</button></div>'+
       '<label style="margin-top:8px">Paste the verified numbers (everyone listed becomes ✅)</label><textarea id="vfPaste" placeholder="Paste verified numbers here"></textarea>'+
       '<label style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vfRest" style="width:auto;margin:0"> Mark all other pending numbers ❌ invalid</label><button class="btn2" data-a="apply">Apply pasted list</button>'+
@@ -3525,6 +3551,11 @@ button.dsChip{cursor:pointer}
       for(var i=0;i<all.length;i++){ if(all[i].id===b.id&&all[i].agent===b.agent){ all[i]=JSON.parse(JSON.stringify(b)); } }
       var c=cnt(b);
       if(window.nfPush) window.nfPush(b.agent,'shop','✅ Number verification update',(b.type==='bulk'?'Your bulk list ('+b.count+' numbers): ':'Number '+(b.nums[0]||{}).n+': ')+c.V+' verified · '+c.X+' invalid · '+c.P+' pending'+(b.note?'\nAdmin: '+b.note:''),'vf_'+b.id+'_'+c.V+'_'+c.X+'_'+c.P,'verify');
+      try{
+        var vm={},vn=[]; b.nums.forEach(function(x){ if(x.s==='V'){ vm[x.n]=Date.now(); vn.push(x.n); } else if(x.s==='X'){ vm[x.n]=null; } });
+        if(Object.keys(vm).length) await cloudFetch('/verifiedNums',{method:'PATCH',body:JSON.stringify(vm)});
+        if(vn.length&&window.unvRelease){ var rel=await window.unvRelease(vn); if(rel&&rel.length) toast('📦 '+rel.length+' held order(s) released'); }
+      }catch(e){}
       toast('💾 Saved & agent notified'); badge(); renderAdmin();
     }catch(e){ alert('Could not save. Try again.'); }
   }
@@ -3556,6 +3587,223 @@ button.dsChip{cursor:pointer}
   setInterval(function(){ try{ if(adminVisible()) addAdminUI(); }catch(e){} },1500);
   setTimeout(function(){ try{ if(adminVisible()){ addAdminUI(); loadAdmin(); } }catch(e){} },2500);
   window.vfParse=parseList; window.vfNorm=norm;
+})();
+</script>
+
+
+<!-- ===================== UNVERIFIED ORDERS + CLEAR HISTORY ===================== -->
+<style id="unvStyle">
+.unvTag{display:inline-block;font-size:10px;font-weight:900;padding:2px 8px;border-radius:10px;margin-left:4px;background:rgba(255,208,0,.16);color:#FFD000}
+.unvTag.r{background:rgba(232,93,76,.22);color:#ff8a7c}
+#dhTools{margin:0 0 8px;padding:8px;border:1px dashed rgba(242,177,0,.35);border-radius:12px}
+#dhTools .vfAct{margin-top:6px}
+</style>
+<script id="unvScript">
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function me(){ try{ return currentUser||''; }catch(e){ return ''; } }
+  function E(s){ return (typeof esc==='function')?esc(s):String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function isGuest(id){ return String(id||'').indexOf('guest-')===0; }
+  function tsOf(o){ return Number(String(o&&o.id||'').replace(/\D/g,''))||0; }
+  function money(n){ return 'GH₵'+(Math.round(Number(n||0)*100)/100).toFixed(2); }
+  function copy(txt){ try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(function(){ toast('📋 Copied'); },function(){ prompt('Copy:',txt); }); return; } }catch(e){} prompt('Copy:',txt); }
+  var PFX=['024','025','053','054','055','059','020','050','026','027','056','057'];
+  function normPhone(raw){
+    var d=String(raw==null?'':raw).replace(/\D/g,''); if(d.indexOf('00233')===0) d=d.slice(2);
+    if(d.length===12&&d.indexOf('233')===0) d='0'+d.slice(3); else if(d.length===9) d='0'+d;
+    return (d.length===10&&d.charAt(0)==='0'&&PFX.indexOf(d.slice(0,3))>-1)?d:'';
+  }
+  function parseNums(text){ var seen={},out=[]; String(text||'').split(/[\s,;|]+/).forEach(function(t){ var n=normPhone(t); if(n&&!seen[n]){ seen[n]=1; out.push(n); } }); return out; }
+
+  /* ---------- config (hold switch) ---------- */
+  var cfgCache={t:0,hold:true};
+  async function holdOn(){
+    if(Date.now()-cfgCache.t<45000) return cfgCache.hold;
+    try{ var v=await getCloud('/cfg/holdUnverified'); cfgCache={t:Date.now(),hold:v!==false}; }catch(e){}
+    return cfgCache.hold;
+  }
+
+  /* ---------- should this paid order be held? ---------- */
+  async function needsHold(o){
+    if(!o||o.status!=='PENDING'||o.vOk||o.rewardRedeem||o.net==='CHECKER') return false;
+    var ph=normPhone(o.phone); if(!ph) return false;
+    if(!(await holdOn())) return false;
+    var scope=!!(o.shop&&o.seller);
+    if(!scope&&o.user&&!isGuest(o.user)){ var so=await getCloud('/shopOwner/'+safeKey(o.user)); scope=!!so; }
+    if(!scope) return false;
+    var v=await getCloud('/verifiedNums/'+ph);
+    return !v;
+  }
+  var rawPutU=putCloud;
+  putCloud=async function(path,data){
+    try{
+      var p=String(path).split('/').filter(Boolean);
+      if(p[0]==='dataOrders'&&p.length===2&&data&&typeof data==='object'&&data.status==='PENDING'&&!data.vOk){
+        if(await needsHold(data)){
+          data.status='UNVERIFIED'; data.heldAt=Date.now();
+          var o=data, lab=((o.net||'')+' '+(o.size||'')).trim();
+          try{ toast('⚠️ Number '+o.phone+' is not verified yet. Order is on hold.'); }catch(e){}
+          if(window.nfPush){
+            if(o.seller) window.nfPush(o.seller,'shop','⚠️ Order on hold: number not verified',lab+' → '+o.phone+'\nSubmit the number in Verify numbers, or request a refund.','unvhold_'+o.id+'_s','verify');
+            if(o.user&&!isGuest(o.user)&&o.user!==o.seller) window.nfPush(o.user,'account','⚠️ Order on hold: number not verified',lab+' → '+o.phone+'\nSubmit the number for verification, or request a refund.','unvhold_'+o.id+'_b','verify');
+          }
+          try{ notifyTelegram('⚠️ <b>Unverified number order</b>\n'+E(lab)+' → '+E(o.phone)+'\n'+(o.shop?'Shop: '+E(o.shop)+'\n':'')+'By: '+E(o.user)); }catch(e){}
+          try{ if(o.user===me()&&DB.users[o.user]){ saveLocal(); patchUser(o.user); renderBundles(); } }catch(e){}
+        }
+      }
+    }catch(e){}
+    return rawPutU(path,data);
+  };
+
+  /* ---------- verified registry + release held orders ---------- */
+  async function markVerified(nums){ var vm={}; nums.forEach(function(n){ vm[n]=Date.now(); }); if(!nums.length) return; await cloudFetch('/verifiedNums',{method:'PATCH',body:JSON.stringify(vm)}); }
+  async function release(nums){
+    var set={}; nums.forEach(function(n){ set[normPhone(n)]=1; });
+    var list=toArr(await getCloud('/dataOrders')), rel=[];
+    for(var i=0;i<list.length;i++){
+      var o=list[i]; if(!o||o.status!=='UNVERIFIED'||!set[normPhone(o.phone)]) continue;
+      o.status='PENDING'; o.vOk=true; o.verifiedAt=Date.now(); delete o.refundReq;
+      try{ await putCloud('/dataOrders/'+safeKey(o.id),o); rel.push(o);
+        var m={}; toArr(DB.dataOrders).concat([o]).forEach(function(x){ if(x&&x.id) m[x.id]=x; }); DB.dataOrders=Object.values(m);
+        if(window.nfPush){ var lab=((o.net||'')+' '+(o.size||'')).trim(); var who={}; [o.seller,o.user].forEach(function(u){ if(u&&!isGuest(u)&&!who[u]){ who[u]=1; window.nfPush(u,'shop','✅ Number verified: order released',lab+' → '+o.phone+' is now being processed.','unvrel_'+o.id+'_'+u,'verify'); } }); }
+      }catch(e){}
+    }
+    if(rel.length){ try{ saveLocal(); }catch(e){} }
+    return rel;
+  }
+  window.unvRelease=release; window.unvMarkVerified=markVerified;
+
+  /* ---------- agent: my unverified orders + automatic refund ---------- */
+  window.unvMine=async function(){
+    var m=me(); var list=toArr(await getCloud('/dataOrders'));
+    return list.filter(function(o){ return o&&o.status==='UNVERIFIED'&&(o.user===m||o.seller===m); }).sort(function(a,b){ return tsOf(b)-tsOf(a); });
+  };
+  window.unvAgentRefund=async function(id){
+    var key=safeKey(id), m=me();
+    var o=await getCloud('/dataOrders/'+key); if(!o) return {ok:false,msg:'Order not found.'};
+    if(o.user!==m&&o.seller!==m) return {ok:false,msg:'This is not your order.'};
+    if(o.status!=='UNVERIFIED') return {ok:false,msg:'This order is no longer on hold.'};
+    if(o.guest||isGuest(o.user)){
+      await putCloud('/dataOrders/'+key+'/refundReq',Date.now());
+      try{ notifyTelegram('↩️ <b>Refund requested (MoMo customer)</b>\n'+E(o.net)+' '+E(o.size)+' → '+E(o.phone)+'\nPayer: '+E(o.payer||'')+' · GH₵'+E(o.price)+'\nAgent: '+E(m)); }catch(e){}
+      return {ok:true,manual:true,msg:'Refund requested. Admin will return the money to the customer\'s Mobile Money.'};
+    }
+    var ok=await mkTx('/dataOrders/'+key+'/status',function(v){ return v==='UNVERIFIED'?'REFUNDED':undefined; });
+    if(!ok) return {ok:false,msg:'This order was just updated. Refresh and try again.'};
+    var price=Number(o.price)||0, credited=true;
+    if(price>0) credited=await mkWallet(o.user,price);
+    if(!credited){ await mkTx('/dataOrders/'+key+'/status',function(v){ return v==='REFUNDED'?'UNVERIFIED':undefined; }); return {ok:false,msg:'Could not credit the wallet. Please try again.'}; }
+    try{
+      await putCloud('/dataOrders/'+key+'/refundedAt',Date.now()); await putCloud('/dataOrders/'+key+'/refundedBy',m);
+      var su=await getCloud('/users/'+safeKey(o.user)); if(su&&su.id) DB.users[o.user]=su;
+      var u=fixUser(o.user), uu=toArr(u.dataOrders).find(function(x){ return x&&x.id===o.id; }); if(uu) uu.status='REFUNDED';
+      await patchUser(o.user);
+      var l=toArr(DB.dataOrders).find(function(x){ return x&&x.id===o.id; }); if(l) l.status='REFUNDED';
+      if(o.user===m){ updateUI(); try{ renderBundles(); }catch(e){} }
+    }catch(e){}
+    if(window.nfPush){ var lab=((o.net||'')+' '+(o.size||'')).trim(); var who={}; [o.user,o.seller].forEach(function(u){ if(u&&!isGuest(u)&&!who[u]){ who[u]=1; window.nfPush(u,'wallet','↩️ Refund credited',money(price)+' returned to '+(u===o.user?'your wallet':o.user+'\'s wallet')+' for '+lab+' → '+o.phone,'unvref_'+o.id+'_'+u,'wallet'); } }); }
+    try{ notifyTelegram('↩️ <b>Unverified order refunded</b>\nGH₵'+E(price)+' → '+E(o.user)+'\nRequested by: '+E(m)); }catch(e){}
+    return {ok:true,msg:'✅ '+money(price)+' has been credited to the wallet.'};
+  };
+
+  /* ---------- admin: Unverified tab ---------- */
+  var list=[], clearedAt=0;
+  function adminVisible(){ var m=$('adminMain'); return m&&!m.classList.contains('hidden'); }
+  function addUI(){
+    var anchor=$('adminTab-verify')||$('adminTab-wallet'); if(!anchor) return;
+    if(!$('adminTab-unverified')){
+      var d=document.createElement('div'); d.id='adminTab-unverified'; d.className='hidden';
+      d.innerHTML='<div class="card"><h3>⚠️ Unverified orders</h3><label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="unvHold" style="width:auto;margin:0"> Hold agent &amp; shop orders when the number is not verified</label><div id="unvAdmin"><p class="small">Loading...</p></div><div style="margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px"><b>➕ Mark numbers as verified</b><textarea id="unvPaste" placeholder="Paste numbers (one per line)" style="width:100%;min-height:80px;font-family:monospace"></textarea><button class="btn2" data-a="addv">Verify these numbers &amp; release their orders</button></div></div>';
+      anchor.parentNode.insertBefore(d,anchor.nextSibling);
+      d.addEventListener('click',adminClick);
+      d.addEventListener('change',function(e){ if(e.target.id==='unvHold'){ cfgCache={t:Date.now(),hold:e.target.checked}; putCloud('/cfg/holdUnverified',e.target.checked).then(function(){ toast(e.target.checked?'🔒 Unverified orders will be held':'🔓 Holding is OFF'); }); } });
+      var rb=document.querySelector('#adminMain button[onclick*="loadAdminAll(true)"]');
+      if(rb){ var b=document.createElement('button'); b.className='btn2'; b.innerHTML='⚠️ Unverified<span id="unvBadge" class="vfBadge" style="display:none"></span>'; b.onclick=function(){ switchAdminTab('unverified'); }; rb.parentNode.insertBefore(b,rb); }
+    }
+    var ao=$('adminDataOrders');
+    if(ao&&!$('dhTools')){
+      var t=document.createElement('div'); t.id='dhTools';
+      t.innerHTML='<b>🧹 Data purchase history</b><p class="small" id="dhInfo" style="margin:4px 0"></p><div class="vfAct"><button class="btn2 btn-red" id="dhClear">🗑 Clear history</button><button class="btn2" id="dhShow">↺ Show cleared</button></div>';
+      ao.parentNode.insertBefore(t,ao);
+      $('dhClear').onclick=clearHistory; $('dhShow').onclick=showAll; dhInfo();
+    }
+  }
+  function dhInfo(){ var el=$('dhInfo'); if(el) el.innerText=clearedAt?('Completed orders (sent / refunded) before '+new Date(clearedAt).toLocaleString()+' are hidden. Pending, unverified and unpaid orders always stay.'):'Clears completed (sent / refunded) orders from this list. Pending and unverified orders stay.'; }
+  async function loadClear(){ try{ var v=await getCloud('/cfg/dataClearedAt'); clearedAt=Number(v)||0; }catch(e){} dhInfo(); }
+  async function clearHistory(){
+    if(!confirm('Clear the data purchase history? Completed (sent / refunded) orders will be hidden from this list. Orders waiting to be sent or verified stay, and customers keep their own history.')) return;
+    clearedAt=Date.now(); try{ await putCloud('/cfg/dataClearedAt',clearedAt); }catch(e){ return alert('Could not save. Check your connection.'); }
+    dhInfo(); try{ renderAdmin(); }catch(e){} toast('🗑 History cleared');
+  }
+  async function showAll(){ clearedAt=0; try{ await putCloud('/cfg/dataClearedAt',0); }catch(e){} dhInfo(); try{ renderAdmin(); }catch(e){} toast('Showing all orders'); }
+
+  async function load(){
+    try{
+      var all=toArr(await getCloud('/dataOrders'));
+      var m={}; toArr(DB.dataOrders).concat(all).forEach(function(o){ if(o&&o.id) m[o.id]=o; }); DB.dataOrders=Object.values(m);
+      list=all.filter(function(o){ return o&&o.status==='UNVERIFIED'; }).sort(function(a,b){ return ((b.refundReq?1:0)-(a.refundReq?1:0))||(tsOf(b)-tsOf(a)); });
+      var hv=await getCloud('/cfg/holdUnverified'); var h=$('unvHold'); if(h) h.checked=hv!==false;
+    }catch(e){}
+    badge(); render();
+  }
+  function badge(){ var el=$('unvBadge'); if(el){ el.innerText=list.length; el.style.display=list.length?'inline-block':'none'; } }
+  function render(){
+    var box=$('unvAdmin'); if(!box) return;
+    if(!list.length){ box.innerHTML='<p class="small">No orders waiting on verification. 🎉</p><button class="btn2" data-a="reload">🔄 Refresh</button>'; return; }
+    var nums=[]; list.forEach(function(o){ var n=normPhone(o.phone); if(n&&nums.indexOf(n)<0) nums.push(n); });
+    box.innerHTML='<div class="vfAct" style="margin:0 0 6px"><button class="btn2" data-a="relall">✅ Verify &amp; release all ('+list.length+')</button><button class="btn2" data-a="copynums">📋 Copy numbers</button><button class="btn2" data-a="reload">🔄</button></div>'+
+      list.map(function(o){
+        var lab=((o.net||'')+' '+(o.size||'')).trim();
+        return '<div class="vfBatch"><div><b>'+E(lab)+'</b> → <code>'+E(o.phone)+'</code> · '+money(o.price)+(o.refundReq?'<span class="unvTag r">↩ Refund requested</span>':'')+'</div>'+
+          '<small style="color:#A39A8C;display:block;margin-top:3px">'+(o.shop?'Shop: '+E(o.shop)+' · Agent: '+E(o.seller)+' · ':'Agent: ')+(o.guest?'MoMo payer: '+E(o.payer||'')+' (ID '+E(o.txn||'')+')':'Buyer: '+E(o.user))+'<br>'+E(o.time||'')+'</small>'+
+          '<div class="vfAct"><button class="btn2" data-a="verify" data-id="'+E(o.id)+'">✅ Verify &amp; release</button><button class="btn2" data-a="vsend" data-id="'+E(o.id)+'">📤 Verify &amp; send</button><button class="btn2 btn-red" data-a="refund" data-id="'+E(o.id)+'">❌ Refund</button></div></div>';
+      }).join('');
+  }
+  function find(id){ return list.filter(function(o){ return o.id===id; })[0]; }
+  async function adminClick(e){
+    var t=e.target.closest('[data-a]'); if(!t) return; var a=t.getAttribute('data-a'), id=t.getAttribute('data-id');
+    try{
+      if(a==='reload') return load();
+      if(a==='copynums'){ var s=[]; list.forEach(function(o){ var n=normPhone(o.phone); if(n&&s.indexOf(n)<0) s.push(n); }); return copy(s.join('\n')); }
+      if(a==='relall'){
+        var ns=[]; list.forEach(function(o){ var n=normPhone(o.phone); if(n&&ns.indexOf(n)<0) ns.push(n); });
+        if(!ns.length||!confirm('Mark '+ns.length+' number(s) as verified and release '+list.length+' order(s)?')) return;
+        await markVerified(ns); var r=await release(ns); toast('✅ '+r.length+' order(s) released'); return load();
+      }
+      if(a==='verify'||a==='vsend'){
+        var o=find(id); if(!o) return; var n=normPhone(o.phone); if(!n) return alert('This order has an invalid number.');
+        await markVerified([n]); var rel=await release([n]); toast('✅ '+n+' verified · '+rel.length+' order(s) released');
+        await load(); if(a==='vsend') await markDataSent(id); return;
+      }
+      if(a==='refund'){ var o2=find(id); if(!o2) return; await refundData(id); return load(); }
+      if(a==='addv'){
+        var nums=parseNums(($('unvPaste')||{}).value||''); if(!nums.length) return alert('Paste at least one valid number.');
+        await markVerified(nums); var rr=await release(nums); toast('✅ '+nums.length+' verified · '+rr.length+' order(s) released'); if($('unvPaste')) $('unvPaste').value=''; return load();
+      }
+    }catch(err){ alert('Something went wrong. Please try again.'); }
+  }
+
+  /* hide completed orders older than the clear time, only inside the admin view */
+  var rawADO=allDataOrders;
+  allDataOrders=function(){ var l=rawADO.apply(this,arguments); if(!window.__adminView||!clearedAt) return l; return l.filter(function(o){ return !((o.status==='SENT'||o.status==='REFUNDED')&&tsOf(o)<=clearedAt); }); };
+  var rawRA=renderAdmin;
+  renderAdmin=function(){
+    window.__adminView=true; var r;
+    try{ r=rawRA.apply(this,arguments); }finally{ window.__adminView=false; }
+    try{ var ao=$('adminDataOrders'); if(ao&&ao.innerHTML.indexOf('<b>UNVERIFIED</b>')>-1) ao.innerHTML=ao.innerHTML.split('<b>UNVERIFIED</b><br>').join('<b style="color:#FFD000">⚠ UNVERIFIED</b><br><button class="btn2" onclick="switchAdminTab(\'unverified\')">Open Unverified</button>'); }catch(e){}
+    return r;
+  };
+
+  var rawSA2=switchAdminTab;
+  switchAdminTab=function(t){
+    addUI(); var ut=$('adminTab-unverified'); if(ut) ut.classList.add('hidden');
+    var r=rawSA2.apply(this,arguments);
+    if(t==='unverified'&&ut){ ut.classList.remove('hidden'); load(); }
+    return r;
+  };
+  setInterval(function(){ try{ if(adminVisible()) addUI(); }catch(e){} },1500);
+  setInterval(function(){ try{ if(adminVisible()){ loadClear(); if(!$('adminTab-unverified')||$('adminTab-unverified').classList.contains('hidden')) load(); } }catch(e){} },30000);
+  setTimeout(function(){ try{ if(adminVisible()){ addUI(); loadClear(); load(); } }catch(e){} },3000);
 })();
 </script>
 
