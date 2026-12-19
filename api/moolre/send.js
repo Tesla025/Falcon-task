@@ -4,7 +4,7 @@
 //
 // Vercel environment variables:
 //   DATAMART_API_KEY   (required)  your DataMart API key
-//   DATAMART_BASE_URL  (optional)  default https://api.datamartgh.shop/api
+//   DATAMART_BASE_URL  (optional)  default https://api.datamartgh.shop/api/developer
 //   DATAMART_AUTO      (optional)  set to "off" to pause auto-sending instantly
 //   MOOLRE_API_USER / MOOLRE_API_PUBKEY / MOOLRE_ACCOUNT  (already set for Moolre)
 //   FIREBASE_DB_URL / FIREBASE_DB_PATH (optional, default to your site's values)
@@ -14,7 +14,7 @@ import crypto from 'crypto';
 const FB =
   (process.env.FIREBASE_DB_URL || 'https://falcon-task-default-rtdb.firebaseio.com').replace(/\/$/, '') +
   (process.env.FIREBASE_DB_PATH || '/falconTaskDB');
-const DM_BASE = (process.env.DATAMART_BASE_URL || 'https://api.datamartgh.shop/api').replace(/\/$/, '');
+const DM_BASE = (process.env.DATAMART_BASE_URL || 'https://api.datamartgh.shop/api/developer').replace(/\/$/, '');
 const STALE_MS = 2 * 60 * 1000; // a "SENDING" claim older than this may be retried (safe: same idempotency key)
 const MAX_GB = 50;
 
