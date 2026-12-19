@@ -4060,32 +4060,46 @@ button.dsChip{cursor:pointer}
 <script>
 /* ===== Check the number on DataMart BEFORE the customer / guest pays (MTN only) ===== */
 (function(){
-  var cache={}, busy=false, TTL=10*60*1000;
+  var cache={}, busy=false, TTL=10*60*1000, alerted=false;
   function isMtn(net){ var n=String(net||''); return !(/telecel|airtel|\bat\b|check/i.test(n)); }
   function is1gb(s){ return /^\s*1\s*GB\s*$/i.test(String(s||'')); }
+  function say(m){ try{ toast(m); }catch(e){} }
 
   async function lookup(phone){
-    var c=cache[phone]; if(c&&Date.now()-c.t<TTL) return c.d;
-    try{ if(await getCloud('/verifiedNums/'+phone)){ var k={servable:true,recommendation:'sell_any'}; cache[phone]={t:Date.now(),d:k}; return k; } }catch(e){}
+    var c=cache[phone]; if(c&&Date.now()-c.t<TTL) return {d:c.d,src:c.src};
+    try{ if(await getCloud('/verifiedNums/'+phone)){ var k={servable:true,recommendation:'sell_any'}; cache[phone]={t:Date.now(),d:k,src:'list'}; return {d:k,src:'list'}; } }catch(e){}
     var ctrl=new AbortController(), tm=setTimeout(function(){ ctrl.abort(); },12000);
     try{
       var r=await fetch('/api/datamart/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phoneNumber:phone}),signal:ctrl.signal});
-      var j=await r.json();
+      var j=null; try{ j=await r.json(); }catch(e){}
       if(j&&j.status==='success'&&j.data&&typeof j.data.servable==='boolean'){
-        cache[phone]={t:Date.now(),d:j.data};
+        cache[phone]={t:Date.now(),d:j.data,src:'datamart'};
         if(j.data.servable){ try{ await putCloud('/verifiedNums/'+phone,Date.now()); }catch(e){} } /* so the order is not put on hold later */
-        return j.data;
+        return {d:j.data,src:'datamart'};
       }
-    }catch(e){} finally{ clearTimeout(tm); }
-    return null; /* could not check (busy, offline, not set up): let the purchase continue */
+      var code=j&&j.code, why;
+      if(r.status===404) why='check page not deployed: api/datamart/verify.js';
+      else if(code==='NO_KEY') why='DATAMART_API_KEY is missing in Vercel';
+      else if(r.status===401||r.status===403) why='DataMart rejected the API key';
+      else if(r.status===429) why='DataMart is busy, try again in a minute';
+      else why='error '+r.status+((j&&j.message)?': '+j.message:'');
+      return {d:null,why:why,setup:(r.status===404||code==='NO_KEY'||r.status===401||r.status===403)};
+    }catch(e){
+      return {d:null,why:(e&&e.name==='AbortError')?'timed out':'network error'};
+    }finally{ clearTimeout(tm); }
   }
 
   /* returns true when the purchase may continue */
   async function gate(phone,size,net,btn){
     if(!isMtn(net)||!/^0\d{9}$/.test(phone)) return true;
     var old=btn?btn.innerText:''; if(btn){ btn.disabled=true; btn.innerText='⏳ Checking number...'; }
-    var d; try{ d=await lookup(phone); } finally{ if(btn){ btn.disabled=false; btn.innerText=old; } }
-    if(!d||d.servable!==false) return true;
+    var res; try{ res=await lookup(phone); } finally{ if(btn){ btn.disabled=false; btn.innerText=old; } }
+    if(!res.d){
+      console.warn('Number check skipped:',res.why); say('⚠️ Could not check this number ('+res.why+'). Continuing.');
+      if(res.setup&&!alerted){ alerted=true; try{ notifyTelegram('⚠️ <b>Number check is not working</b>\n'+esc(res.why)); }catch(e){} }
+      return true;
+    }
+    if(res.d.servable!==false){ say(res.src==='list'?'✅ Number already verified':'✅ Number checked: it can receive data'); return true; }
     if(is1gb(size)) return confirm('⚠️ '+phone+' is a new MTN line.\n\nBuy 1GB first. It can take up to 72 hours to activate. After that, any size is delivered instantly.\n\nContinue with 1GB?');
     alert('⚠️ '+phone+' is new on MTN and cannot receive this size yet.\n\nBuy 1GB first, wait up to 72 hours for it to activate, then any size will work.');
     return false;
