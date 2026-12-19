@@ -3831,7 +3831,7 @@ button.dsChip{cursor:pointer}
 <script>
 /* ===== DataMart auto-send for MTN orders ===== */
 (function(){
-  var busy={};
+  var busy={}, info={}, health='';
   var DM_LOW=20; /* warn on Telegram when DataMart balance drops below GH₵20 (change this number if you like) */
   function sizeOk(s){ return /^\s*\d+(\.\d+)?\s*GB\s*$/i.test(s||''); }
   function isAuto(o){ return !!(o&&o.id&&o.net==='MTN'&&o.status==='PENDING'&&!o.rewardRedeem&&sizeOk(o.size)); }
@@ -3883,6 +3883,8 @@ button.dsChip{cursor:pointer}
       if(!(await autoFrom())) return;
       var r=await fetch('/api/datamart/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
       var j={}; try{ j=await r.json(); }catch(e){}
+      if(!j||!j.state) j={state:'ERR',message:'Server not reachable (HTTP '+r.status+'). Is api/datamart/send.js in GitHub?'};
+      info[id]=(j.state==='SUCCESS')?'':(j.message||j.state);
       if(j.state==='SUCCESS') await afterSend(id,j);
       else if(j.state==='FAILED'&&j.fresh){
         try{ notifyTelegram('⚠️ <b>DataMart could not send</b>\nOrder '+esc(id)+'\n'+esc(j.message||'')+'\nTop up DataMart, then tap Retry at the top of Admin. Or refund.'); }catch(e){}
@@ -3916,7 +3918,7 @@ button.dsChip{cursor:pointer}
   function failBox(){
     var b=document.getElementById('dmFailBox'); if(b) return b;
     var a=document.getElementById('syncStatus3'); if(!a||!a.parentNode) return null;
-    b=document.createElement('div'); b.id='dmFailBox'; b.className='card hidden';
+    b=document.createElement('div'); b.id='dmFailBox'; b.className='card';
     b.addEventListener('click',function(e){
       var t=e.target.closest('[data-dm]'); if(!t) return;
       var ids=t.getAttribute('data-dm')==='all'?(b.getAttribute('data-ids')||'').split(','):[t.getAttribute('data-dm')];
@@ -3925,33 +3927,59 @@ button.dsChip{cursor:pointer}
     });
     a.parentNode.insertBefore(b,a.nextSibling); return b;
   }
-  function drawFails(list){
+  function drawPanel(fails,waiting){
     var b=failBox(); if(!b) return;
-    if(!list.length){ b.classList.add('hidden'); b.innerHTML=''; return; }
-    b.setAttribute('data-ids',list.map(function(o){ return o.id; }).join(','));
-    b.innerHTML='<h3 style="margin:0 0 6px">⚠️ DataMart could not send ('+list.length+')</h3><p class="small" style="margin:0 0 6px">Top up your DataMart wallet, then tap Retry. These customers have already paid.</p>'+
-      list.map(function(o){
-        return '<div class="whiteRow"><div><b>'+esc(o.net)+' '+esc(o.size)+'</b> → '+esc(o.phone)+'<br><small>'+esc((o.dm&&o.dm.message)||'Refused by DataMart')+'</small></div><button class="btn2" data-dm="'+esc(o.id)+'">🔁 Retry</button></div>';
-      }).join('')+(list.length>1?'<button class="btn btn-green" data-dm="all">🔁 Retry all ('+list.length+')</button>':'');
-    b.classList.remove('hidden');
+    b.setAttribute('data-ids',fails.map(function(o){ return o.id; }).join(','));
+    var h='<div style="font-weight:900;margin-bottom:3px">🤖 DataMart auto-send</div><div class="small" style="margin-bottom:4px">'+esc(health||'Checking...')+'</div><div class="small" style="opacity:.8">Orders placed before auto-send started are not sent automatically.</div>';
+    if(fails.length){
+      h+='<h3 style="margin:10px 0 4px">⚠️ DataMart refused ('+fails.length+')</h3><p class="small" style="margin:0 0 6px">Top up your DataMart wallet, then tap Retry. These customers have already paid.</p>'+
+        fails.map(function(o){
+          return '<div class="whiteRow"><div><b>'+esc(o.net)+' '+esc(o.size)+'</b> → '+esc(o.phone)+'<br><small>'+esc((o.dm&&o.dm.message)||'Refused by DataMart')+'</small></div><button class="btn2" data-dm="'+esc(o.id)+'">🔁 Retry</button></div>';
+        }).join('')+(fails.length>1?'<button class="btn btn-green" data-dm="all">🔁 Retry all ('+fails.length+')</button>':'');
+    }
+    if(waiting.length){
+      h+='<h3 style="margin:10px 0 4px">⏳ Not sent yet ('+waiting.length+')</h3>'+
+        waiting.map(function(o){
+          return '<div class="whiteRow"><div><b>'+esc(o.net)+' '+esc(o.size)+'</b> → '+esc(o.phone)+'<br><small>'+esc(info[o.id])+'</small></div></div>';
+        }).join('');
+    }
+    b.innerHTML=h;
+  }
+
+  /* is the server file live, and is the DataMart key set? */
+  async function checkHealth(){
+    try{
+      var r=await fetch('/api/datamart/send',{cache:'no-store'}); var j=null; try{ j=await r.json(); }catch(e){}
+      if(j&&j.error) health='⚠️ An OLD send.js is live. Replace api/datamart/send.js in GitHub with the newest one.';
+      else if(!j||!j.deployed) health='❌ Not connected. The file api/datamart/send.js is missing in GitHub, or Vercel has not deployed it yet.';
+      else if(!j.keySet) health='⚠️ Connected, but DATAMART_API_KEY is missing in Vercel. Add it, then redeploy.';
+      else if(j.paused) health='⏸ Paused (DATAMART_AUTO is set to off in Vercel).';
+      else health='✅ Connected. New MTN orders (1GB, 2GB...) are sent automatically.';
+    }catch(e){ health='❌ Could not reach the server.'; }
   }
 
   /* safety net while the admin page is open: finish delivered orders, retry unanswered ones */
   async function sweep(){
     var m=document.getElementById('adminMain'); if(!m||m.classList.contains('hidden')) return;
+    var fails=[], waiting=[];
     try{
-      var from=await autoFrom(); if(!from) return;
-      var all=toArr(await getCloud('/dataOrders')), fails=[];
-      for(var i=0;i<all.length;i++){
-        var o=all[i]; if(!isAuto(o)||tsOfId(o.id)<from) continue;
-        var s=o.dm&&o.dm.state;
-        if(s==='SUCCESS') await finish(o.id);
-        else if(!s||s==='SENDING') await send(o.id);
-        else if(s==='FAILED') fails.push(o);
+      await checkHealth();
+      var from=await autoFrom();
+      if(from){
+        var all=toArr(await getCloud('/dataOrders'));
+        for(var i=0;i<all.length;i++){
+          var o=all[i]; if(!isAuto(o)||tsOfId(o.id)<from) continue;
+          var s=o.dm&&o.dm.state;
+          if(s==='SUCCESS') await finish(o.id);
+          else if(!s||s==='SENDING'){ await send(o.id); if(info[o.id]) waiting.push(o); }
+          else if(s==='FAILED') fails.push(o);
+        }
       }
-      drawFails(fails);
     }catch(e){}
+    drawPanel(fails,waiting);
   }
+  var wasVis=false;
+  setInterval(function(){ var m=document.getElementById('adminMain'); var v=!!(m&&!m.classList.contains('hidden')); if(v&&!wasVis) sweep(); wasVis=v; },2000);
   setInterval(sweep,30000); setTimeout(sweep,5000);
 })();
 </script>
