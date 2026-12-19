@@ -591,13 +591,17 @@ const WA_NUMBER = "233547065660"; const WA_DISPLAY = "0547065660";
 const MOOLRE_ACCOUNT = ""; // Server supplies the account number.
 
 /* ========== TELEGRAM NOTIFICATIONS ========== */
-/* Telegram messages are sent by the server (/api/notify). No secrets live in this page. */
+/* ========== TELEGRAM NOTIFICATIONS ========== */
+const TG_BOT_TOKEN = "9048439997:AAGd7iPXZPLhYL2nu69X7SXY4Ib6XNqV9bc";
+const TG_CHAT_ID = "6673003804";
+
 async function notifyTelegram(text){
+  if(!TG_BOT_TOKEN || !TG_CHAT_ID) return;
   try{
-    await fetch("/api/notify",{
+    await fetch("https://api.telegram.org/bot"+TG_BOT_TOKEN+"/sendMessage",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({text:String(text||"")})
+      body:JSON.stringify({chat_id:TG_CHAT_ID, text:text, parse_mode:"HTML", disable_web_page_preview:true})
     });
   }catch(e){}
 }
