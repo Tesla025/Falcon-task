@@ -4057,4 +4057,72 @@ button.dsChip{cursor:pointer}
 })();
 </script>
 
+<script>
+/* ===== Check the number on DataMart BEFORE the customer / guest pays (MTN only) ===== */
+(function(){
+  var cache={}, busy=false, TTL=10*60*1000;
+  function isMtn(net){ var n=String(net||''); return !(/telecel|airtel|\bat\b|check/i.test(n)); }
+  function is1gb(s){ return /^\s*1\s*GB\s*$/i.test(String(s||'')); }
+
+  async function lookup(phone){
+    var c=cache[phone]; if(c&&Date.now()-c.t<TTL) return c.d;
+    try{ if(await getCloud('/verifiedNums/'+phone)){ var k={servable:true,recommendation:'sell_any'}; cache[phone]={t:Date.now(),d:k}; return k; } }catch(e){}
+    var ctrl=new AbortController(), tm=setTimeout(function(){ ctrl.abort(); },12000);
+    try{
+      var r=await fetch('/api/datamart/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phoneNumber:phone}),signal:ctrl.signal});
+      var j=await r.json();
+      if(j&&j.status==='success'&&j.data&&typeof j.data.servable==='boolean'){
+        cache[phone]={t:Date.now(),d:j.data};
+        if(j.data.servable){ try{ await putCloud('/verifiedNums/'+phone,Date.now()); }catch(e){} } /* so the order is not put on hold later */
+        return j.data;
+      }
+    }catch(e){} finally{ clearTimeout(tm); }
+    return null; /* could not check (busy, offline, not set up): let the purchase continue */
+  }
+
+  /* returns true when the purchase may continue */
+  async function gate(phone,size,net,btn){
+    if(!isMtn(net)||!/^0\d{9}$/.test(phone)) return true;
+    var old=btn?btn.innerText:''; if(btn){ btn.disabled=true; btn.innerText='⏳ Checking number...'; }
+    var d; try{ d=await lookup(phone); } finally{ if(btn){ btn.disabled=false; btn.innerText=old; } }
+    if(!d||d.servable!==false) return true;
+    if(is1gb(size)) return confirm('⚠️ '+phone+' is a new MTN line.\n\nBuy 1GB first. It can take up to 72 hours to activate. After that, any size is delivered instantly.\n\nContinue with 1GB?');
+    alert('⚠️ '+phone+' is new on MTN and cannot receive this size yet.\n\nBuy 1GB first, wait up to 72 hours for it to activate, then any size will work.');
+    return false;
+  }
+
+  /* shop / guest checkout */
+  var rawNext=rsNext;
+  rsNext=async function(id){
+    if(busy) return;
+    var inp=document.getElementById('rsBen'), n=inp?inp.value.replace(/\s/g,''):'';
+    var b=null; try{ b=rsBundles.find(function(x){ return x.id===id; }); }catch(e){}
+    if(b&&b.net!=='CHECKER'&&/^0\d{9}$/.test(n)){
+      busy=true; var ok=true;
+      try{ ok=await gate(n,b.size,b.net,document.querySelector('#rsPop .rsPopGo')); }catch(e){ ok=true; } finally{ busy=false; }
+      if(!ok) return;
+    }
+    return rawNext.apply(this,arguments);
+  };
+
+  /* logged-in customer / agent: pay with MoMo or from the wallet */
+  function guardBuy(name,btnId){
+    var raw=window[name]; if(typeof raw!=='function') return;
+    window[name]=async function(){
+      if(busy) return;
+      var inp=document.getElementById('dataPhonePopup'), n=inp?inp.value.trim():'';
+      var b=null; try{ b=allBundles().find(function(x){ return x.id===selectedBundleId; }); }catch(e){}
+      if(b&&/^0\d{9}$/.test(n)){
+        busy=true; var ok=true;
+        try{ ok=await gate(n,b.size,b.net,document.getElementById(btnId)); }catch(e){ ok=true; } finally{ busy=false; }
+        if(!ok) return;
+      }
+      return raw.apply(this,arguments);
+    };
+  }
+  guardBuy('confirmBuyDataMoolre','dataBuyBtn');
+  guardBuy('confirmBuyData','dataBuyWalletBtn');
+})();
+</script>
+
 </body></html>
