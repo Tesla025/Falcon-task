@@ -472,12 +472,13 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 <p class="small" style="margin:0 0 8px">Enter amount + your MoMo number. A payment prompt will be sent to your phone. Approve it to complete the deposit.</p>
 <div class="autoBox"><b>⚡ Moolre:</b> Prompt goes to your phone (MTN / Telecel / AT). Approve with PIN.</div>
 <input id="depAmt" type="number" min="1" step="0.01" placeholder="Amount GH₵ (min 1)">
-<input id="depNum" type="tel" inputmode="numeric" placeholder="Your MoMo number e.g. 0501234567" maxlength="10">
-<select id="depNet">
+<input id="depNum" type="tel" inputmode="numeric" placeholder="Your MoMo number e.g. 0501234567" maxlength="10" oninput="applyDetectedNet('depNet',this.value,'depNetHint')">
+<select id="depNet" class="hidden">
   <option value="MTN">MTN Mobile Money</option>
   <option value="TELECEL">Telecel Cash</option>
   <option value="AT">AirtelTigo / AT Money</option>
 </select>
+<p class="small" id="depNetHint">📡 Network will auto-detect from the number</p>
 <button class="btn btn-green" id="depBtn" onclick="doMoolreDeposit()">📱 Send Payment Prompt</button>
 <div id="depStatus" class="small" style="margin-top:6px"></div>
 <div id="depOtpBox" class="cardDark hidden" style="margin-top:8px">
@@ -543,14 +544,14 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 <label class="small"><b>Phone Number to Receive Data</b></label>
 <input id="dataPhonePopup" placeholder="e.g. 0501234567" inputmode="tel" autocomplete="tel">
 <p class="small">Fit be your number or another person number.</p>
-<label class="small"><b>Pay with MoMo network</b></label>
-<select id="dataPayNet">
+<label class="small"><b>MoMo number for payment prompt</b></label>
+<input id="dataPayer" placeholder="e.g. 0501234567" inputmode="tel" oninput="applyDetectedNet('dataPayNet',this.value,'dataNetHint')">
+<select id="dataPayNet" class="hidden">
   <option value="MTN">MTN Mobile Money</option>
   <option value="TELECEL">Telecel Cash</option>
   <option value="AT">AirtelTigo / AT Money</option>
 </select>
-<label class="small"><b>MoMo number for payment prompt</b></label>
-<input id="dataPayer" placeholder="e.g. 0501234567" inputmode="tel">
+<p class="small" id="dataNetHint">📡 Network will auto-detect from the number</p>
 <div id="dataModalTotal" class="feeBox">Total: GH₵0.00</div>
 <button class="btn btn-green" id="dataBuyBtn" onclick="confirmBuyDataMoolre()">📱 Pay now with MoMo</button>
 <button class="btn" id="dataBuyWalletBtn" onclick="confirmBuyData()">Pay from wallet</button>
@@ -723,7 +724,7 @@ async function confirmBuyDataMoolre(){
   let b=allBundles().find(x=>x.id===selectedBundleId); if(!b) return alert('Select bundle again');
   let phone=document.getElementById('dataPhonePopup').value.trim();
   let payer=moolrePhone(document.getElementById('dataPayer').value||phone);
-  let net=moolreChannel(document.getElementById('dataPayNet').value);
+  let net=applyDetectedNet('dataPayNet', document.getElementById('dataPayer').value||phone) || moolreChannel(document.getElementById('dataPayNet').value);
   if(!phone || phone.length<10) return alert('Enter correct phone number e.g. 0501234567');
   if(!/^0\d{9}$/.test(payer)) return alert('Enter valid MoMo number for the prompt');
   let btn=document.getElementById('dataBuyBtn');
@@ -825,6 +826,55 @@ function moolreChannel(v){
   if(v==='AT'||v==='AIRTELTIGO'||v==='TIGO') return 'AT';
   return 'MTN';
 }
+/* Auto-detect Ghana MoMo network from phone prefix */
+function detectMoMoNetwork(phone){
+  const n=moolrePhone(phone);
+  if(!/^0\d{9}$/.test(n)) return null;
+  const p=n.slice(0,3);
+  // Telecel (Vodafone): 020, 050
+  if(p==='020'||p==='050') return 'TELECEL';
+  // AirtelTigo: 027, 057, 026, 056
+  if(p==='027'||p==='057'||p==='026'||p==='056') return 'AT';
+  // MTN: 024, 054, 055, 059, 025, 053
+  if(p==='024'||p==='054'||p==='055'||p==='059'||p==='025'||p==='053') return 'MTN';
+  // fallback heuristics for other 0XX
+  if(n[1]==='2'||n[1]==='5') return 'MTN';
+  return 'MTN';
+}
+function applyDetectedNet(selectId, phone, statusId){
+  const net=detectMoMoNetwork(phone);
+  const sel=document.getElementById(selectId);
+  if(!sel||!net) return net;
+  const map={MTN:'MTN',TELECEL:'TELECEL',AT:'AT'};
+  const val=map[net]||'MTN';
+  // try exact option match
+  let found=false;
+  for(const opt of sel.options){
+    if(moolreChannel(opt.value)===val || String(opt.value).toUpperCase()===val){
+      sel.value=opt.value; found=true; break;
+    }
+  }
+  if(!found) sel.value=val;
+  if(statusId){
+    const st=document.getElementById(statusId);
+    if(st){
+      const label={MTN:'MTN Mobile Money',TELECEL:'Telecel Cash',AT:'AirtelTigo / AT Money'}[val]||val;
+      st.innerText='📡 Network auto-detected: '+label;
+      st.style.color='#15803D';
+    }
+  }
+  return val;
+}
+function bindNetAutoDetect(inputId, selectId, statusId){
+  const inp=document.getElementById(inputId);
+  if(!inp||inp.dataset.netAutoBound) return;
+  inp.dataset.netAutoBound='1';
+  const run=()=>applyDetectedNet(selectId, inp.value, statusId);
+  inp.addEventListener('input', run);
+  inp.addEventListener('change', run);
+  inp.addEventListener('blur', run);
+  if(inp.value) run();
+}
 
 /* ===== SHARED MOOLRE OTP STEP (used by data, agent store, marketplace, shared-link checkouts) ===== */
 function moolreVerifiedList(){ try{ return JSON.parse(localStorage.getItem('moolreVerified')||'[]'); }catch(e){ return []; } }
@@ -904,7 +954,7 @@ async function doMoolreDeposit(){
   if(!currentUser) return alert('Login first');
   const amt=Math.round(parseFloat(document.getElementById('depAmt').value||0)*100)/100;
   const num=moolrePhone(document.getElementById('depNum').value);
-  const net=moolreChannel(document.getElementById('depNet').value);
+  const net=applyDetectedNet('depNet', document.getElementById('depNum').value) || moolreChannel(document.getElementById('depNet').value);
   if(!(amt>=1)) return alert('Enter amount (min GH₵1)');
   if(!/^0\d{9}$/.test(num)) return alert('Enter a valid 10-digit MoMo number starting with 0');
 
@@ -1342,16 +1392,16 @@ setInterval(function(){ try{ let a=document.getElementById('adminMain'); if(a &&
 <div id="mkModal" class="menuPop"><div class="menuSheet" style="max-height:90vh;overflow-y:auto"><h3 id="mkTitle" style="margin:0"></h3>
 <input id="mkQty" type="number" min="1" value="1" oninput="mkTotal()" placeholder="Quantity">
 <input id="mkName" placeholder="Receiver's full name">
-<input id="mkPhone" inputmode="tel" placeholder="Phone number (delivery + MoMo)">
+<input id="mkPhone" inputmode="tel" placeholder="Phone number (delivery + MoMo)" oninput="applyDetectedNet('mkNet',this.value,'mkNetHint')">
 <input id="mkRegion" placeholder="Region">
 <input id="mkCity" placeholder="Town / city">
 <textarea id="mkAddr" placeholder="House number, street, nearest landmark"></textarea>
-<label class="small"><b>Pay with MoMo network</b></label>
-<select id="mkNet">
+<select id="mkNet" class="hidden">
   <option value="MTN">MTN Mobile Money</option>
   <option value="TELECEL">Telecel Cash</option>
   <option value="AT">AirtelTigo / AT Money</option>
 </select>
+<p class="small" id="mkNetHint">📡 Network will auto-detect from the phone number</p>
 <div class="feeBox" id="mkSum"></div>
 <p class="small">Pay now by MoMo prompt — no wallet deposit needed. Money is held until delivery.</p>
 <button class="btn btn-green" id="mkPay" onclick="mkBuyMoolre()">📱 Pay now with MoMo</button>
@@ -1393,7 +1443,7 @@ async function mkBuyMoolre(){
   let g=i=>document.getElementById(i).value.trim();
   let qty=parseInt(g('mkQty'));
   let d={name:g('mkName'),phone:g('mkPhone'),region:g('mkRegion'),city:g('mkCity'),addr:g('mkAddr')};
-  let net=moolreChannel(document.getElementById('mkNet').value);
+  let net=applyDetectedNet('mkNet', document.getElementById('mkPhone').value) || moolreChannel(document.getElementById('mkNet').value);
   let payer=moolrePhone(d.phone);
   if(!(qty>0)) return alert('Enter quantity');
   if(Object.values(d).some(v=>!v)||d.phone.length<9) return alert('Fill your full delivery address and phone');
@@ -1580,18 +1630,77 @@ const rsLink=slug=>location.origin+location.pathname+'?shop='+slug;
 const rsPrice=(sh,b)=>Math.max(Number((sh.prices||{})[b.id])||b.price,b.price);
 const rsGet=async()=>toArr(await getCloud('/bundles')||DB.bundles).filter(b=>b&&b.active&&/^\w+$/.test(b.id));
 /* profit + 5 points when admin marks sent; reversed on refund */
-async function rsPay(o,dir){ if(!o.shop||(dir>0?o.rsPaid:!o.rsPaid))return; try{ if(!await mkWallet(o.seller,dir*o.profit))throw 0; let pts; await mkTx('/users/'+safeKey(o.seller)+'/rewardPoints',v=>pts=Math.max(0,(Number(v)||0)+(o.user===o.seller?0:5*dir))); if(DB.users[o.seller])DB.users[o.seller].rewardPoints=pts; o.rsPaid=dir>0; }catch(e){ alert('Reseller profit was NOT updated for order '+o.id+'. Adjust it manually.'); } }
+async function rsPay(o,dir){
+  if(!o||!o.shop) return false;
+  if(dir>0 && o.rsPaid) return true;
+  if(dir<0 && !o.rsPaid) return true;
+  const profit=Math.round(Number(o.profit||0)*100)/100;
+  if(!(profit>0) && dir>0){ o.rsPaid=true; return true; }
+  try{
+    if(profit>0){
+      const ok=await mkWallet(o.seller, dir*profit);
+      if(!ok) throw new Error('wallet');
+    }
+    let pts;
+    await mkTx('/users/'+safeKey(o.seller)+'/rewardPoints', v=>pts=Math.max(0,(Number(v)||0)+(o.user===o.seller?0:5*dir)));
+    if(DB.users[o.seller]) DB.users[o.seller].rewardPoints=pts;
+    o.rsPaid = dir>0;
+    try{ await putCloud('/dataOrders/'+o.id+'/rsPaid', o.rsPaid); }catch(e){}
+    try{ await putCloud('/dataOrders/'+o.id+'/profit', profit); }catch(e){}
+    if(dir>0){
+      notifyTelegram('💰 <b>Reseller credited</b>\nShop order '+esc(o.id)+'\nSeller: '+esc(o.seller)+'\nProfit: GH₵'+profit.toFixed(2)+'\n'+esc(o.net||'')+' '+esc(o.size||'')+' → '+esc(o.phone||''));
+    }
+    return true;
+  }catch(e){
+    alert('Reseller profit was NOT credited for order '+o.id+'. Adjust wallet manually. Profit: GH₵'+(profit||0).toFixed(2));
+    return false;
+  }
+}
 async function rsPortal(){ let box=document.getElementById('rsBox'); box.innerHTML='<p class="small">Loading...</p>';
  try{ rsMine=await getCloud('/shopOwner/'+safeKey(currentUser))||'';
-  if(!rsMine){ box.innerHTML='<div class="rsHero"><h2>🚀 Sell data. Keep the profit.</h2>Your own shop and link. Set your prices and earn 5 points on every delivered sale.</div><div class="card"><input id="rsName" maxlength="30" placeholder="Shop name, e.g. Kofi Data Hub"><input id="rsWa" inputmode="tel" placeholder="WhatsApp number"><button class="btn btn-green" onclick="rsJoin()">Create my shop</button></div>'; return; }
+  if(!rsMine){ box.innerHTML='<div class="card" style="text-align:center;padding:18px 14px"><div class="homeIcon" style="margin:0 auto 10px;width:48px;height:48px;border-radius:14px"><svg viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/><path d="M12 12v4"/></svg></div><b style="font-size:16px">Become a Data Reseller</b><p class="small" style="margin:8px 0 12px">Own shop · set your prices · keep the profit · earn 5 pts per sale</p><input id="rsName" maxlength="30" placeholder="Shop name, e.g. Kofi Data Hub"><input id="rsWa" inputmode="tel" placeholder="WhatsApp number"><button class="btn btn-green" onclick="rsJoin()">Create my shop</button></div>'; return; }
   let [sh,all,bs,u]=await Promise.all([getCloud('/shops/'+rsMine),getCloud('/dataOrders'),rsGet(),getCloud('/users/'+safeKey(currentUser))]); rsShop=sh; rsBundles=bs;
   let orders=toArr(all).filter(o=>o&&o.shop===rsMine).sort((a,b)=>String(b.id).localeCompare(String(a.id))), sent=orders.filter(o=>o.status==='SENT');
-  box.innerHTML='<div class="rsHero"><small>AGENT PORTAL</small><h2>'+mkE(sh.name)+'</h2><div style="word-break:break-all;font-size:12px">'+mkE(rsLink(rsMine))+'</div><button class="btn" onclick="rsCopy()">📋 Copy link</button><button class="btn btn-green" onclick="rsShare()">Share on WhatsApp</button><button class="btn" onclick="rsOpen(rsMine)">View my shop</button></div>'+
-  '<div class="rsStats"><div><b>'+mkMoney(sent.reduce((t,o)=>t+Number(o.profit||0),0))+'</b>Profit</div><div><b>'+sent.length+'</b>Sales</div><div><b>'+Number(u&&u.rewardPoints||0)+'</b>Points</div></div>'+
-  '<div class="rsSpeed"></div><div class="card"><b>💸 Withdraw profit</b><p class="small" id="rsAvail">Checking...</p><input id="rsAmt" type="number" step="0.01" placeholder="Amount (min GH₵5)"><input id="rsMoName" placeholder="MoMo name"><input id="rsMoNum" inputmode="tel" placeholder="MoMo number"><button class="btn btn-green" onclick="rsWithdraw()">Withdraw</button><div id="rsWds"></div></div><div class="card"><b>🖼 Shop image</b>'+rsLogo(sh)+'<input type="file" accept="image/*" onchange="rsImage(this.files[0])"></div><div class="card"><b>💰 Set prices</b><p class="small">Add the same profit to everything:</p><div style="display:flex;gap:6px">'+[0.5,1,2].map(n=>'<button class="btn" onclick="rsAll('+n+')">+'+n.toFixed(2)+'</button>').join('')+'</div>'+bs.map(b=>'<div class="rsRow"><div><b>'+mkE(rsNet(b)+' '+b.size)+'</b><small>Cost '+mkMoney(b.price)+'</small><small class="rsGain" id="rg_'+b.id+'"></small></div><button onclick="rsStep(\''+b.id+'\',-0.5)">−</button><input type="number" step="0.01" id="rs_'+b.id+'" value="'+rsPrice(sh,b)+'" oninput="rsGain(\''+b.id+'\')" onchange="rsKeep(\''+b.id+'\')"><button onclick="rsStep(\''+b.id+'\',0.5)">+</button></div>').join('')+'<button class="btn btn-green" onclick="rsSave()">Save prices</button></div>'+
-  '<div class="card"><b>Shop orders</b>'+(orders.map(o=>'<p class="small">'+mkE(o.net+' '+o.size+' to '+o.phone)+'<br>'+mkMoney(o.price)+', profit '+mkMoney(o.profit)+', '+mkE(o.status)+'</p>'+rsSteps(o.status)).join('')||'<p class="small">No sales yet. Share your link!</p>')+'</div>';
-   bs.forEach(b=>rsGain(b.id)); rsSpeed(); rsFunds(sent);
- }catch(e){ box.innerHTML='<p class="small">Could not load. Check your network.</p>'; } }
+  const profitTotal=sent.reduce((t,o)=>t+Number(o.profit||0),0);
+  const pts=Number(u&&u.rewardPoints||0);
+  const svgI=(paths)=>'<div class="homeIcon"><svg viewBox="0 0 24 24">'+paths+'</svg></div>';
+  box.innerHTML=
+  '<div class="card" id="balanceCard" style="border-color:rgba(242,177,0,.25)">'+
+    '<div class="balRow"><div class="balLeft">'+
+      '<small style="color:#A39A8C">Agent · '+mkE(sh.name)+'</small><br>'+
+      '<b class="bal">GH₵ <span id="rsProfitTop">'+profitTotal.toFixed(2)+'</span></b><br>'+
+      '<small style="color:#A39A8C">✅ Sales: <b>'+sent.length+'</b> · 🏆 Points: <b>'+pts+'</b></small><br>'+
+      '<small style="word-break:break-all;color:#A39A8C">'+mkE(rsLink(rsMine))+'</small>'+
+    '</div></div>'+
+    '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'+
+      '<button class="btn" style="flex:1;min-width:100px;padding:8px;font-size:11px" onclick="rsCopy()">📋 Copy link</button>'+
+      '<button class="btn btn-green" style="flex:1;min-width:100px;padding:8px;font-size:11px" onclick="rsShare()">Share WA</button>'+
+      '<button class="btn" style="flex:1;min-width:100px;padding:8px;font-size:11px" onclick="rsOpen(rsMine)">View shop</button>'+
+    '</div>'+
+  '</div>'+
+  '<div class="rsSpeed"></div>'+
+  '<div class="homeGrid" style="margin-top:8px">'+
+    '<div class="homeCard h-wallet" onclick="agShow(\'Withdraw\')">'+svgI('<rect x="2" y="6" width="20" height="14" rx="2.5"/><path d="M2 10h20"/><circle cx="16.5" cy="15" r="1.5"/>')+'<b>Withdraw</b><br><small>Cash out profit</small></div>'+
+    '<div class="homeCard h-data" onclick="agShow(\'prices\')">'+svgI('<path d="M5 19h2v-6H5zM11 19h2V9h-2zM17 19h2V5h-2z"/><path d="M3 5a16 16 0 0 1 18 0"/>')+'<b>Data prices</b><br><small>Set your markup</small></div>'+
+    '<div class="homeCard h-data" onclick="agShow(\'products\')">'+svgI('<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>')+'<b>Products</b><br><small>Add commissions</small></div>'+
+    '<div class="homeCard h-tasks" onclick="agShow(\'orders\')">'+svgI('<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4"/>')+'<b>Data orders</b><br><small>Shop sales</small></div>'+
+    '<div class="homeCard h-ref" onclick="agShow(\'top\')">'+svgI('<path d="M12 3l2.2 4.4 4.8.7-3.5 3.4.8 4.8L12 14.3 7.7 16.3l.8-4.8L5 8.1l4.8-.7z"/>')+'<b>Ranking</b><br><small>Top resellers</small></div>'+
+    '<div class="homeCard h-help" onclick="agShow(\'image\')">'+svgI('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5-8 8"/>')+'<b>Shop image</b><br><small>Brand your shop</small></div>'+
+  '</div>'+
+  /* hidden detail sections (shown via agShow) */
+  '<button class="btn hidden" id="agHome" onclick="agShow(\'\')">← Agent menu</button>'+
+  '<div class="card agSec" data-sec="Withdraw"><b>💸 Withdraw profit</b><p class="small" id="rsAvail">Checking...</p><input id="rsAmt" type="number" step="0.01" placeholder="Amount (min GH₵5)"><input id="rsMoName" placeholder="MoMo name"><input id="rsMoNum" inputmode="tel" placeholder="MoMo number"><button class="btn btn-green" onclick="rsWithdraw()">Withdraw</button><div id="rsWds"></div></div>'+
+  '<div class="card agSec" data-sec="image"><b>🖼 Shop image</b>'+rsLogo(sh)+'<input type="file" accept="image/*" onchange="rsImage(this.files[0])"></div>'+
+  '<div class="card agSec" data-sec="prices"><b>💰 Set prices</b><p class="small">Add the same profit to everything:</p><div style="display:flex;gap:6px">'+[0.5,1,2].map(n=>'<button class="btn" onclick="rsAll('+n+')">+'+n.toFixed(2)+'</button>').join('')+'</div>'+bs.map(b=>'<div class="rsRow"><div><b>'+mkE(rsNet(b)+' '+b.size)+'</b><small>Cost '+mkMoney(b.price)+'</small><small class="rsGain" id="rg_'+b.id+'"></small></div><button onclick="rsStep(\''+b.id+'\',-0.5)">−</button><input type="number" step="0.01" id="rs_'+b.id+'" value="'+rsPrice(sh,b)+'" oninput="rsGain(\''+b.id+'\')" onchange="rsKeep(\''+b.id+'\')"><button onclick="rsStep(\''+b.id+'\',0.5)">+</button></div>').join('')+'<button class="btn btn-green" onclick="rsSave()">Save prices</button></div>'+
+  '<div class="card agSec" data-sec="orders"><b>Shop orders</b>'+(orders.map(o=>'<p class="small">'+mkE(o.net+' '+o.size+' to '+o.phone)+'<br>'+mkMoney(o.price)+', profit '+mkMoney(o.profit)+', '+mkE(o.status)+(o.rsPaid?' · ✅ credited':'')+'</p>'+rsSteps(o.status)).join('')||'<p class="small">No sales yet. Share your link!</p>')+'</div>'+
+  '<div class="card agSec" data-sec="products"><b>🔗 Product commissions</b><p class="small">Add products from Buy &amp; Sell to your shop.</p><div id="agList"></div><p class="small" id="agEarn"></p></div>'+
+  '<div class="card agSec" data-sec="top"><b>🏆 Top data resellers</b><div id="agTop">Loading...</div></div>';
+  bs.forEach(b=>rsGain(b.id)); rsSpeed(); rsFunds(sent);
+  // hide detail sections until menu pick
+  box.querySelectorAll('.agSec').forEach(c=>c.classList.add('hidden'));
+  try{ document.getElementById('agTop').innerHTML=(await agBoard()).html; }catch(e){}
+ }catch(e){ box.innerHTML='<p class="small">Could not load. Check your network.</p>'; }
+}
 async function rsJoin(){ let name=document.getElementById('rsName').value.trim(), wa=document.getElementById('rsWa').value.replace(/\D/g,''); let slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); if(slug.length<3||wa.length<9)return alert('Enter a shop name and WhatsApp number'); if(wa[0]==='0')wa='233'+wa.slice(1);
  try{ if(!await mkTx('/shops/'+slug,v=>v===null?{owner:currentUser,name,wa}:undefined))return alert('That name is taken'); await putCloud('/shopOwner/'+safeKey(currentUser),slug); rsPortal(); }catch(e){ alert('Try again'); } }
 function rsCopy(){ navigator.clipboard.writeText(rsLink(rsMine)).then(()=>alert('Link copied'),()=>prompt('Copy your link',rsLink(rsMine))); }
@@ -1677,12 +1786,10 @@ function rsCheckout(id,phone){
     '<div class="rsHero"><h2>'+mkE(rsNet(b)+' '+b.size)+'</h2><b style="font-size:26px">'+mkMoney(rsItem.price)+'</b>'+(own?'<br>Your shop: the profit comes back to you':'')+'</div>'+
     '<div class="card"><p style="text-align:center">'+(b.net==='CHECKER'?'Your number':'Beneficiary')+': <b>'+phone+'</b></p>'+
     '<input type="hidden" id="rsPhone" value="'+phone+'">'+
-    '<label class="small"><b>Pay with MoMo network</b></label>'+
-    '<select id="rsNet"><option value="MTN"'+(netDefault==='MTN'?' selected':'')+'>MTN Mobile Money</option>'+
-    '<option value="TELECEL"'+(netDefault==='TELECEL'?' selected':'')+'>Telecel Cash</option>'+
-    '<option value="AT"'+(netDefault==='AT'?' selected':'')+'>AirtelTigo / AT Money</option></select>'+
     '<label class="small"><b>MoMo number to receive payment prompt</b></label>'+
-    '<input id="rsPayer" inputmode="tel" placeholder="e.g. 0501234567" value="'+phone+'">'+
+    '<input id="rsPayer" inputmode="tel" placeholder="e.g. 0501234567" value="'+phone+'" oninput="applyDetectedNet(\'rsNet\',this.value,\'rsNetHint\')">'+
+    '<select id="rsNet" class="hidden"><option value="MTN"'+(netDefault==='MTN'?' selected':'')+'>MTN</option><option value="TELECEL"'+(netDefault==='TELECEL'?' selected':'')+'>Telecel</option><option value="AT"'+(netDefault==='AT'?' selected':'')+'>AT</option></select>'+
+    '<p class="small" id="rsNetHint">📡 Network will auto-detect from the number</p>'+
     '<p class="small">A payment prompt will be sent to this number. Approve with your PIN.</p>'+
     '<button class="btn btn-green" id="rsPayBtn" onclick="rsPayMoolre()">📱 Pay now with MoMo</button>'+
     '<button class="btn" id="rsCheckBtn" style="display:none" onclick="rsCheckMoolre()">✅ I approved — Confirm</button>'+
@@ -1696,7 +1803,7 @@ async function rsPayMoolre(){
   let {b,own,price}=rsItem;
   let phone=g('rsPhone');
   let payer=moolrePhone(g('rsPayer')||phone);
-  let net=moolreChannel(document.getElementById('rsNet').value);
+  let net=applyDetectedNet('rsNet', payer) || moolreChannel((document.getElementById('rsNet')||{}).value);
   if(!/^0\d{9}$/.test(phone)) return alert('Enter a 10-digit beneficiary number');
   if(!/^0\d{9}$/.test(payer)) return alert('Enter a valid MoMo number for the payment prompt');
   rsBusy=true;
@@ -1873,11 +1980,11 @@ async function agShare(pid){ try{ let slug=await getCloud('/shopOwner/'+safeKey(
 const agBox=h=>{ document.getElementById('rsStore').classList.remove('hidden'); document.getElementById('rsFront').innerHTML=h; };
 async function agOpen(){ agBox('<p>Loading...</p>'); try{ let [p,sh]=await Promise.all([getCloud('/products/'+AG_PID),getCloud('/shops/'+AG_SLUG)]); let c=Number(sh&&sh.comm&&sh.comm[AG_PID]); if(!p||p.status!=='LIVE'||!(p.stock>0)||!(c>0))return agBox('<p>This product is not available.</p>'); p.id=AG_PID; agItem={p,sh,c,price:Math.round((p.price+c)*100)/100};
   agBox(mkProductCard(Object.assign({},p,{price:agItem.price,status:'Available'}),'<button class="btn btn-green" onclick="agForm()">Buy now</button>')+'<div id="agMine"></div>'+(agFromShop?'<button class="btn" onclick="rsDraw()">← Back to shop</button>':'')); agMine(); }catch(e){ agBox('<p>Could not load. Check your network.</p><button class="btn" onclick="agOpen()">Retry</button>'); } }
-function agForm(){ agBox('<div class="card"><h3>Delivery details</h3><input id="agQty" type="number" min="1" value="1" oninput="agTotal()"><input id="agName" placeholder="Full name"><input id="agPhone" inputmode="tel" placeholder="Phone number"><input id="agAddr" placeholder="Address and landmark"><input id="agCity" placeholder="Town"><input id="agRegion" placeholder="Region"><label class="small"><b>Pay with MoMo network</b></label><select id="agNet"><option value="MTN">MTN</option><option value="TELECEL">Telecel</option><option value="AT">AT</option></select><label class="small"><b>MoMo number for prompt</b></label><input id="agPayer" inputmode="tel" placeholder="e.g. 0501234567"><div class="feeBox">Total: <b id="agSum"></b></div><button class="btn btn-green" onclick="agOrderMoolre()">📱 Pay now with MoMo</button><button class="btn" id="agCheckBtn" style="display:none" onclick="agCheckMoolre()">✅ I approved — Confirm</button><div id="agPayStatus" class="small"></div><button class="btn" onclick="agOpen()">Back</button></div>'); agTotal(); }
+function agForm(){ agBox('<div class="card"><h3>Delivery details</h3><input id="agQty" type="number" min="1" value="1" oninput="agTotal()"><input id="agName" placeholder="Full name"><input id="agPhone" inputmode="tel" placeholder="Phone number"><input id="agAddr" placeholder="Address and landmark"><input id="agCity" placeholder="Town"><input id="agRegion" placeholder="Region"><label class="small"><b>MoMo number for prompt</b></label><input id="agPayer" inputmode="tel" placeholder="e.g. 0501234567" oninput="applyDetectedNet('agNet',this.value,'agNetHint')"><select id="agNet" class="hidden"><option value="MTN">MTN</option><option value="TELECEL">Telecel</option><option value="AT">AT</option></select><p class="small" id="agNetHint">📡 Network will auto-detect from the number</p><div class="feeBox">Total: <b id="agSum"></b></div><button class="btn btn-green" onclick="agOrderMoolre()">📱 Pay now with MoMo</button><button class="btn" id="agCheckBtn" style="display:none" onclick="agCheckMoolre()">✅ I approved — Confirm</button><div id="agPayStatus" class="small"></div><button class="btn" onclick="agOpen()">Back</button></div>'); agTotal(); }
 let agLastRef='', agLastOrder=null;
 async function agOrderMoolre(){
   if(agBusy)return;
-  let g=i=>document.getElementById(i).value.trim(), {p,sh,c,price}=agItem, qty=parseInt(g('agQty')), d={name:g('agName'),phone:g('agPhone'),addr:g('agAddr'),city:g('agCity'),region:g('agRegion')}, payer=moolrePhone(g('agPayer')||d.phone), net=moolreChannel(document.getElementById('agNet').value);
+  let g=i=>document.getElementById(i).value.trim(), {p,sh,c,price}=agItem, qty=parseInt(g('agQty')), d={name:g('agName'),phone:g('agPhone'),addr:g('agAddr'),city:g('agCity'),region:g('agRegion')}, payer=moolrePhone(g('agPayer')||d.phone), net=applyDetectedNet('agNet', payer) || moolreChannel((document.getElementById('agNet')||{}).value);
   if(!(qty>0&&qty<=p.stock))return alert('Choose 1 to '+p.stock);
   if(Object.values(d).some(v=>!v)||!/^0\d{9}$/.test(d.phone))return alert('Fill all delivery details with a 10-digit phone');
   if(!/^0\d{9}$/.test(payer))return alert('Enter MoMo number for the prompt');
@@ -1950,7 +2057,8 @@ async function agBoard(){ let [o,sh,pr]=await Promise.all([getCloud('/dataOrders
   toArr(o).forEach(x=>{ if(x&&x.shop&&x.status==='SENT'&&x.user!==x.seller&&new Date(Number(String(x.id).slice(1))||0).toISOString().slice(0,7)===m)n[x.shop]=(n[x.shop]||0)+1; });
   let top=Object.entries(n).sort((a,b)=>b[1]-a[1]).slice(0,10); pr=pr||{};
   return {pr,html:'<p class="small">This month, '+m+'</p>'+(top.map(([k,v],i)=>'<p>'+(['🥇','🥈','🥉'][i]||(i+1)+'.')+' <b>'+mkE((sh&&sh[k]&&sh[k].name)||k)+'</b>, '+v+' sales'+(pr['p'+(i+1)]?'<br><small>Prize: '+mkE(pr['p'+(i+1)])+'</small>':'')+'</p>').join('')||'<p class="small">No delivered sales yet.</p>')+'<p class="small">Prizes: '+([1,2,3].map(i=>pr['p'+i]).filter(x=>x).map(mkE).join(', ')||'not set yet')+'</p>'}; }
-const agPortal=rsPortal; rsPortal=async function(){ await agPortal(); if(!rsMine)return; let box=document.getElementById('rsBox'); box.insertAdjacentHTML('beforeend','<div class="card"><b>🔗 Product commissions</b><p class="small">Share products from Buy &amp; Sell to earn.</p><button class="btn" onclick="showPage(\'market\')">Pick a product</button><p class="small" id="agEarn"></p></div><div class="card"><b>🏆 Top data resellers</b><div id="agTop">Loading...</div></div>'); try{ document.getElementById('agTop').innerHTML=(await agBoard()).html; rsFunds(toArr(await getCloud('/dataOrders')).filter(o=>o&&o.shop===rsMine&&o.status==='SENT')); }catch(e){} };
+/* agPortal duplicate card inject removed — included in modern rsPortal */
+
 const agTabs=switchAdminTab; switchAdminTab=function(t){ agTabs(t); if(t==='data')agBoard().then(b=>{ document.getElementById('agAdminBoard').innerHTML=b.html; [1,2,3].forEach(i=>document.getElementById('agP'+i).value=b.pr['p'+i]||''); }).catch(()=>{}); };
 async function agSavePrizes(){ let v=i=>document.getElementById('agP'+i).value.trim(); try{ await putCloud('/prizes',{p1:v(1),p2:v(2),p3:v(3)}); alert('Prizes saved'); switchAdminTab('data'); }catch(e){ alert('Not saved'); } }
 if(AG_PID&&AG_SLUG){ rsClose=function(){}; window.addEventListener('load',agOpen); }
@@ -1963,22 +2071,66 @@ if(AG_PID&&AG_SLUG){ rsClose=function(){}; window.addEventListener('load',agOpen
 /* ===== AGENT MENU AND SHOP PRODUCTS ===== */
 const AG_MENU=[['Withdraw','💸','Withdraw','Withdraw profit'],['prices','📶','Data prices','Set prices'],['products','🛒','Products','Product commissions'],['orders','📦','Data orders','Shop orders'],['top','🏆','Ranking','Top data resellers'],['image','🖼','Shop image','Shop image']];
 let agSec='';
-function agShow(k){ agSec=k; let box=document.getElementById('rsBox'), sec=AG_MENU.find(m=>m[0]===k);
- box.querySelectorAll(':scope>.card').forEach(c=>{ let h=c.querySelector('b'); c.classList.toggle('hidden',!(sec&&h&&h.textContent.includes(sec[3]))); });
- box.querySelectorAll(':scope>.rsHero,:scope>.rsStats,:scope>.agMenu').forEach(e=>e.classList.toggle('hidden',!!sec)); document.getElementById('agHome').classList.toggle('hidden',!sec); if(k==='products')agProducts(); }
-const agOldPortal=rsPortal; rsPortal=async function(){ await agOldPortal(); let box=document.getElementById('rsBox'), st=box.querySelector('.rsStats'); if(!rsMine||!st)return;
- st.insertAdjacentHTML('afterend','<div class="agMenu">'+AG_MENU.map(m=>'<button class="btn" onclick="agShow(\''+m[0]+'\')"><span>'+m[1]+'</span>'+m[2]+'</button>').join('')+'</div><button class="btn hidden" id="agHome" onclick="agShow(\'\')">← Agent menu</button>'); agShow(agSec); };
+function agShow(k){ agSec=k; let box=document.getElementById('rsBox');
+  const home=box.querySelector('.homeGrid');
+  const bal=box.querySelector('#balanceCard');
+  const spd=box.querySelector('.rsSpeed');
+  if(home) home.classList.toggle('hidden', !!k);
+  if(bal) bal.classList.toggle('hidden', !!k);
+  if(spd) spd.classList.toggle('hidden', !!k);
+  box.querySelectorAll('.agSec').forEach(c=>{
+    const match = k && c.getAttribute('data-sec')===k;
+    c.classList.toggle('hidden', !match);
+  });
+  const homeBtn=document.getElementById('agHome');
+  if(homeBtn) homeBtn.classList.toggle('hidden', !k);
+  if(k==='products') agProducts();
+}
+/* agOldPortal menu injection removed — dashboard uses homeGrid */
+
 const agImg=p=>/^data:image\/[\w+.-]+;base64,[A-Za-z0-9+\/=]+$/.test(p.img||'')?'<img src="'+p.img+'" style="width:100%;border-radius:12px">':'';
 const agLive=async()=>toArr(await getCloud('/products')).filter(p=>p&&/^P\d+$/.test(p.id)&&p.status==='LIVE'&&p.stock>0);
 async function agProducts(){ let el=document.getElementById('agList'); if(!el){ document.getElementById('agEarn').insertAdjacentHTML('beforebegin','<div id="agList"></div>'); el=document.getElementById('agList'); }
  try{ let [list,comm]=await Promise.all([agLive(),getCloud('/shops/'+rsMine+'/comm')]); comm=comm||{};
   el.innerHTML=list.filter(p=>p.seller!==currentUser).map(p=>'<div class="card">'+agImg(p)+'<b>'+mkE(p.title)+'</b><p class="small">Seller price '+mkMoney(p.price)+'. Your commission:</p><input type="number" step="0.01" id="ac_'+p.id+'" value="'+(Number(comm[p.id])||'')+'" placeholder="GH₵ per item"><button class="btn btn-green" onclick="agSet(\''+p.id+'\')">Add to my shop</button><button class="btn" onclick="agShareLink(\''+p.id+'\')">🔗 Share product link</button></div>').join('')||'<p class="small">No products to sell yet.</p>'; }catch(e){ el.innerHTML='<p class="small">Could not load products.</p>'; } }
-async function agSet(pid,quiet){ let c=Math.round(Number(document.getElementById('ac_'+pid).value)*100)/100; if(!(c>=0)){ alert('Enter a commission'); return 0; } try{ await putCloud('/shops/'+rsMine+'/comm/'+pid,c); if(!quiet)alert(c>0?'Added to your shop':'Removed from your shop'); return c; }catch(e){ alert('Not saved'); return 0; } }
+async function agSet(pid,quiet){ let c=Math.round(Number(document.getElementById('ac_'+pid).value)*100)/100; if(!(c>=0)){ alert('Enter a commission'); return 0; } try{ await putCloud('/shops/'+rsMine+'/comm/'+pid,c); if(!rsShop) rsShop={}; if(!rsShop.comm) rsShop.comm={}; if(c>0) rsShop.comm[pid]=c; else delete rsShop.comm[pid]; if(!quiet)alert(c>0?'Added to your shop — customers will see it on your shop link':'Removed from your shop'); return c; }catch(e){ alert('Not saved'); return 0; } }
 async function agShareLink(pid){ if(!(await agSet(pid,true)>0))return alert('Set a commission above 0 first'); let link=location.origin+location.pathname+'?p='+pid+'&a='+rsMine; if(navigator.share)navigator.share({url:link}).catch(()=>prompt('Copy your link',link)); else prompt('Copy your link',link); }
 /* products on the shop link */
 const agOldDraw=rsDraw; rsDraw=function(){ agOldDraw(); agShopProducts(); };
-async function agShopProducts(){ let slug=rsViewing; try{ let list=await agLive(), comm=rsShop.comm||{}; list=list.filter(p=>Number(comm[p.id])>0); let at=document.getElementById('rsTrack'); if(!list.length||!at||slug!==rsViewing||document.getElementById('agShop'))return;
-  at.insertAdjacentHTML('beforebegin','<div id="agShop"><h3>🛒 Products</h3><div class="rsGrid">'+list.map(p=>'<div class="card" style="text-align:center">'+agImg(p)+'<b>'+mkE(p.title)+'</b><br>'+mkMoney(p.price+Number(comm[p.id]))+'<button class="btn btn-green" onclick="agPick(\''+p.id+'\')">Buy now</button></div>').join('')+'</div></div>'); }catch(e){} }
+async function agShopProducts(){
+  let slug=rsViewing;
+  try{
+    // always refresh shop.comm from cloud so newly added products appear
+    let liveShop=null;
+    try{ liveShop=await getCloud('/shops/'+slug); }catch(e){}
+    if(liveShop){ rsShop=Object.assign(rsShop||{}, liveShop); }
+    let list=await agLive();
+    let comm=(rsShop&&rsShop.comm)||{};
+    // also support flat comm map from partial loads
+    if(!Object.keys(comm).length){
+      try{ const c=await getCloud('/shops/'+slug+'/comm'); if(c&&typeof c==='object') comm=c; }catch(e){}
+    }
+    list=list.filter(p=>Number(comm[p.id])>0);
+    let host=document.getElementById('rsTrack')||document.getElementById('rsFront');
+    if(!host||slug!==rsViewing) return;
+    let existing=document.getElementById('agShop');
+    if(existing) existing.remove();
+    if(!list.length) return;
+    let htmlP='<div id="agShop" class="agShopWrap"><div class="rsChooseTitle">🛒 Products</div><div class="agProductGrid">'+
+      list.map(p=>{
+        const price=Math.round((Number(p.price)+Number(comm[p.id]))*100)/100;
+        return '<div class="agProductCard" onclick="agPick(\''+p.id+'\')">'+
+          (agImg(p)||'')+
+          '<b class="agPTitle">'+mkE(p.title)+'</b>'+
+          '<b class="agPPrice">'+mkMoney(price)+'</b>'+
+          '<button type="button" class="rsBuyBtn" onclick="event.stopPropagation();agPick(\''+p.id+'\')">Buy →</button>'+
+        '</div>';
+      }).join('')+
+      '</div></div>';
+    if(host.id==='rsTrack') host.insertAdjacentHTML('beforebegin', htmlP);
+    else host.insertAdjacentHTML('beforeend', htmlP);
+  }catch(e){ console&&console.warn&&console.warn('agShopProducts',e); }
+}
 function agPick(pid){ AG_PID=pid; AG_SLUG=rsViewing; agFromShop=true; document.getElementById('rsStore').scrollTop=0; agOpen(); }
 </script>
 
@@ -2264,6 +2416,32 @@ function agPick(pid){ AG_PID=pid; AG_SLUG=rsViewing; agFromShop=true; document.g
 }
 #rsPop .rsPopCancel:active{background:rgba(242,177,0,.12)!important}
 #rsPop .rsBadge{margin-bottom:2px}
+</style>
+
+
+<style id="agentDashFix">
+/* Products on agent shop — was hidden by #rsStore .rsGrid{display:none} */
+#rsStore .agShopWrap{margin:14px 0 8px}
+#rsStore .agProductGrid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+#rsStore .agProductCard{
+  display:flex;flex-direction:column;align-items:stretch;gap:6px;
+  padding:10px;border-radius:16px;cursor:pointer;text-align:center;
+  background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,236,170,.75));
+  border:1.5px solid rgba(242,177,0,.42);
+  box-shadow:0 0 16px rgba(255,208,0,.25),0 4px 12px rgba(160,110,0,.08);
+}
+#rsStore .agProductCard img{width:100%;border-radius:12px;max-height:120px;object-fit:cover}
+#rsStore .agPTitle{font-size:13px;font-weight:900;color:#1F1600}
+#rsStore .agPPrice{font-size:14px;font-weight:900;color:#8A6100}
+#page-resell .homeGrid{margin-top:6px}
+#page-resell .homeCard{min-height:72px}
+#page-resell .homeIcon{margin-bottom:4px}
+#page-resell .agSec{margin-top:8px}
+#page-resell #agHome{margin:8px 0}
 </style>
 
 </body></html>
