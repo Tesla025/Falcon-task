@@ -437,13 +437,10 @@ button.btn-green,.signBtn,.catPill.active,.tabBtn.active,.walletTab.active{
 <div id="page-chat" class="hidden"><button class="backBtn" onclick="goBack()">BACK</button>
 <input id="chFind" placeholder="🔍 Search" oninput="chFilter()"><div id="chList"></div></div>
 <div id="page-resell" class="hidden"><button class="backBtn" onclick="goBack()">BACK</button><div id="rsBox"></div></div>
-<div id="page-dash" class="hidden"><button class="backBtn" onclick="goBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>BACK</button>
-  <div class="dsTop"><span class="pillTitle" style="margin:4px 0">🏃 Dash Runner</span>
-    <div class="dsChips"><span class="dsChip">🏆 <b id="dsPts">0</b>/100</span><span class="dsChip">💰 <b id="dsBal">0.00</b></span><button class="dsChip" id="dsSnd" onclick="dashSound()">🔊</button></div></div>
+<div id="page-dash" class="hidden">
   <div class="dsStage" id="dsStage"><canvas id="dsCanvas"></canvas><div id="dsOv" class="dsOv"></div></div>
-  <div class="dsPad"><button id="dsJump" aria-label="Jump">⬆ JUMP</button><button id="dsSlide" aria-label="Slide">⬇ SLIDE</button></div>
-  <div class="card"><b>How it works</b><p class="small">Tap <b>JUMP</b> (twice for a double jump) and <b>SLIDE</b> under drones. Grab coins to charge DASH, then smash through everything. Your first play each day is <b>free</b>, then GH₵0.30 per play from your wallet. Points go straight into your Data Rewards: <b>100 points = free 1GB</b>.</p></div>
-  <div class="card"><b>🏆 Top runners</b><div id="dsBoard" class="small" style="margin-top:6px">Loading...</div></div>
+  <div class="dsTools"><button onclick="goBack()" aria-label="Exit">✕</button><button id="dsSnd" onclick="dashSound()" aria-label="Sound">🔊</button></div>
+  <div class="dsPad" id="dsPad" style="display:none"><button id="dsJump" aria-label="Jump">⬆ JUMP</button><button id="dsSlide" aria-label="Slide">⬇ SLIDE</button></div>
 </div>
 
 <div id="page-market" class="hidden"><button class="backBtn" onclick="goBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>BACK</button>
@@ -2828,17 +2825,19 @@ function agPick(pid){ AG_PID=pid; AG_SLUG=rsViewing; agFromShop=true; document.g
 .dsChip{background:#1C1916;border:1px solid rgba(242,177,0,.35);color:#F4EFE6;border-radius:14px;padding:5px 9px;font-size:11px;font-weight:800;cursor:default}
 button.dsChip{cursor:pointer}
 .dsChip b{color:#FFD000}
-.dsStage{position:relative;margin:6px auto;width:max-content;max-width:100%;border-radius:18px;overflow:hidden;border:1px solid rgba(255,208,0,.45);box-shadow:0 0 22px rgba(255,150,0,.3),0 8px 24px rgba(0,0,0,.5);background:#0d0626;touch-action:none;user-select:none;-webkit-user-select:none}
-#dsCanvas{display:block;height:min(calc((100vw - 28px)*1.389),calc(100vh - 250px));height:min(calc((100vw - 28px)*1.389),calc(100vh - 250px),calc(100dvh - 250px));min-height:300px;aspect-ratio:360/500;width:auto;max-width:100%}
-.dsOv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 35%,rgba(60,20,110,.72),rgba(8,4,22,.9));backdrop-filter:blur(3px);color:#fff}
+.dsStage{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:#0d0626;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#dsCanvas{display:block;height:auto;width:min(100vw,calc(100vh*var(--ar,.72)));width:min(100vw,calc(100dvh*var(--ar,.72)));max-width:none}
+.dsTools{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:135;display:flex;gap:8px}
+.dsTools button{width:38px;height:34px;border-radius:12px;border:1px solid rgba(255,208,0,.5);background:rgba(8,4,22,.6);color:#FFD000;font-weight:900;font-size:14px;cursor:pointer;padding:0;margin:0;backdrop-filter:blur(4px)}
+.dsOv{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;background:radial-gradient(circle at 50% 35%,rgba(60,20,110,.72),rgba(8,4,22,.9));backdrop-filter:blur(3px);color:#fff}
 .dsOv.hide{display:none}
 .dsOv h2{margin:0;font-size:30px;font-weight:900;letter-spacing:1px;background:linear-gradient(180deg,#FFF3A8,#FFD000 55%,#FF7A00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(255,170,0,.55))}
 .dsOv p{margin:0;font-size:12px;color:#D8CCF2;line-height:1.4}
 .dsBig{font-size:46px;font-weight:900;color:#FFD000;text-shadow:0 0 18px rgba(255,200,0,.8);line-height:1}
-.dsPlay{width:78%;border:none;border-radius:16px;padding:14px;font-size:16px;font-weight:900;color:#1A1200;background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100);box-shadow:0 0 22px rgba(255,208,0,.85),0 5px 0 #b57f00;cursor:pointer}
+.dsPlay{width:min(78%,320px);border:none;border-radius:16px;padding:14px;font-size:16px;font-weight:900;color:#1A1200;background:linear-gradient(180deg,#FFE566,#FFD000 45%,#F2B100);box-shadow:0 0 22px rgba(255,208,0,.85),0 5px 0 #b57f00;cursor:pointer}
 .dsPlay:active{transform:translateY(3px);box-shadow:0 0 16px rgba(255,208,0,.7),0 2px 0 #b57f00}
-.dsAlt{width:78%;border:1px solid rgba(255,208,0,.5);border-radius:14px;padding:10px;font-size:12px;font-weight:900;color:#FFD000;background:rgba(0,0,0,.35);cursor:pointer}
-.dsBar{width:78%;height:9px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+.dsAlt{width:min(78%,320px);border:1px solid rgba(255,208,0,.5);border-radius:14px;padding:10px;font-size:12px;font-weight:900;color:#FFD000;background:rgba(0,0,0,.35);cursor:pointer}
+.dsBar{width:min(78%,320px);height:9px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
 .dsBar i{display:block;height:100%;background:linear-gradient(90deg,#FFD000,#FF7A00);box-shadow:0 0 10px #FFD000}
 .dsRow{display:flex;gap:14px;justify-content:center;font-size:12px;color:#D8CCF2}
 .dsRow b{color:#fff;font-size:15px;display:block}
@@ -2846,9 +2845,12 @@ button.dsChip{cursor:pointer}
 @keyframes dsPop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
 .dsSpin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#FFD000;animation:dsSp .8s linear infinite}
 @keyframes dsSp{to{transform:rotate(360deg)}}
-.dsPad{display:flex;gap:8px;margin:2px auto 6px}
-.dsPad button{flex:1;padding:15px 4px;border-radius:16px;font-weight:900;font-size:14px;border:1px solid rgba(255,208,0,.45);background:#1C1916;color:#FFD000;touch-action:manipulation;-webkit-user-select:none;user-select:none;box-shadow:0 0 12px rgba(255,208,0,.2)}
+.dsPad{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;z-index:130;display:flex;gap:10px;padding:0 12px 16px}
+.dsPad button{flex:1;height:84px;border-radius:20px;font-weight:900;font-size:17px;letter-spacing:1px;border:1px solid rgba(255,208,0,.55);background:rgba(28,25,22,.5);color:#FFD000;backdrop-filter:blur(5px);touch-action:manipulation;-webkit-user-select:none;user-select:none;box-shadow:0 0 14px rgba(255,208,0,.25);margin:0;padding:0}
 .dsPad button:active{background:#FFD000;color:#1A1200}
+.dsOv>*{flex-shrink:0}
+.dsHow{font-size:11px!important;opacity:.85}
+.dsBoardBox{width:min(86%,320px);text-align:left;background:rgba(0,0,0,.3);border-radius:12px;padding:8px 10px;font-size:12px}
 .dsRank{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .dsHomeCard{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center;gap:12px;min-height:66px;color:#fff;background:linear-gradient(120deg,#1a0b3d,#5b1d7a 55%,#FF7A00)!important;border:1px solid rgba(255,208,0,.55)!important;box-shadow:0 0 18px rgba(255,150,0,.35)!important}
 .dsHomeCard .dsIc{font-size:30px;filter:drop-shadow(0 0 8px rgba(255,208,0,.8));animation:dsBob 1.2s ease-in-out infinite}
@@ -2864,7 +2866,7 @@ button.dsChip{cursor:pointer}
   var PTS_MAX_RUN=4;     // max points from one run
   var PTS_MAX_DAY=20;    // max points a player can earn per day from the game
   var MAX_RATE=80;       // anti-cheat: max plausible score per second
-  var W=360,H=500,GY=400;
+  var W=360,H=500,GY=400,boardHtml='';
 
   var cv,ctx,dpr=1,raf=0,lastT=0,st='idle',G=null,run=null,busy=false,status={plays:0,pts:0,best:0},sndOn=true,AC=null,ready=false;
   var layers={};
@@ -2879,17 +2881,36 @@ button.dsChip{cursor:pointer}
   function firstName(){ var u=DB.users[me()]||{}; var n=String(u.name||me()||'Runner').trim().split(/\s+/)[0]; return n.slice(0,12); }
 
   /* ===== SOUND ===== */
+  var audioOK=false;
+  function getAC(){
+    if(AC) return AC;
+    try{ var A=window.AudioContext||window.webkitAudioContext; if(!A) return null; AC=new A();
+      try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} }catch(e){ AC=null; }
+    return AC;
+  }
+  function unlockAudio(){
+    var c=getAC(); if(!c) return;
+    try{ var b=c.createBuffer(1,1,22050), src=c.createBufferSource(); src.buffer=b; src.connect(c.destination); src.start(0); }catch(e){}
+    var done=function(){ if(c.state==='running') audioOK=true; };
+    if(c.state==='suspended'){ var p=c.resume(); if(p&&p.then) p.then(done,function(){}); } else done();
+  }
+  ['pointerup','touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev,unlockAudio,true); });
+  function tone(c,t){
+    var P={jump:[[380,820,.13,'square',.16]],coin:[[988,988,.07,'sine',.3],[1319,1319,.14,'sine',.3,.07]],dash:[[220,1100,.45,'sawtooth',.2]],smash:[[260,70,.2,'sawtooth',.25]],crash:[[200,35,.55,'sawtooth',.4],[120,30,.5,'square',.25]],slide:[[620,200,.16,'triangle',.22]],go:[[523,523,.1,'square',.18],[784,784,.18,'square',.18,.1]]}[t];
+    if(!P) return; var now=c.currentTime;
+    P.forEach(function(n){ var o=c.createOscillator(), g=c.createGain(), st0=now+(n[5]||0);
+      o.type=n[3]; o.frequency.setValueAtTime(n[0],st0); if(n[1]!==n[0]) o.frequency.exponentialRampToValueAtTime(n[1],st0+n[2]);
+      g.gain.setValueAtTime(n[4],st0); g.gain.exponentialRampToValueAtTime(.0001,st0+n[2]+.03);
+      o.connect(g); g.connect(c.destination); o.start(st0); o.stop(st0+n[2]+.05); });
+  }
   function sfx(t){
     if(!sndOn) return;
-    try{
-      var A=window.AudioContext||window.webkitAudioContext; if(!A) return; if(!AC) AC=new A(); if(AC.state==='suspended') AC.resume();
-      var o=AC.createOscillator(), g=AC.createGain(), n=AC.currentTime; o.connect(g); g.connect(AC.destination);
-      var P={jump:[420,760,.12,'square',.05],coin:[900,1500,.12,'sine',.07],dash:[300,1200,.4,'sawtooth',.06],smash:[200,60,.18,'sawtooth',.07],crash:[240,40,.45,'sawtooth',.12],slide:[500,250,.14,'triangle',.06]}[t]; if(!P) return;
-      o.type=P[3]; o.frequency.setValueAtTime(P[0],n); o.frequency.exponentialRampToValueAtTime(P[1],n+P[2]);
-      g.gain.setValueAtTime(P[4],n); g.gain.exponentialRampToValueAtTime(.0001,n+P[2]+.02); o.start(n); o.stop(n+P[2]+.03);
+    try{ var c=getAC(); if(!c) return;
+      if(c.state!=='running'){ var p=c.resume(); if(p&&p.then) p.then(function(){ tone(c,t); },function(){}); }
+      else tone(c,t);
     }catch(e){}
   }
-  window.dashSound=function(){ sndOn=!sndOn; $('dsSnd').innerText=sndOn?'🔊':'🔇'; };
+  window.dashSound=function(){ sndOn=!sndOn; $('dsSnd').innerText=sndOn?'🔊':'🔇'; if(sndOn){ unlockAudio(); sfx('go'); } };
 
   /* ===== BACKGROUND ART (pre-rendered once) ===== */
   function off(w,h,fn){ var c=document.createElement('canvas'); c.width=w*dpr; c.height=h*dpr; var x=c.getContext('2d'); x.scale(dpr,dpr); fn(x); return c; }
@@ -3130,12 +3151,12 @@ button.dsChip{cursor:pointer}
     ctx.fillStyle='rgba(8,4,22,.6)'; rr(W-92,40,82,22,11); ctx.fill(); ctx.strokeStyle='rgba(255,208,0,.5)'; ctx.stroke();
     ctx.fillStyle='#FFD000'; ctx.font='900 11px system-ui'; ctx.fillText('🏆 +'+np+' pts',W-84,55);
     /* dash meter */
-    var bw=150,bx=(W-bw)/2,by=H-26;
-    ctx.fillStyle='rgba(8,4,22,.65)'; rr(bx-6,by-8,bw+12,22,11); ctx.fill();
+    var bw=130,bx=(W-bw)/2,by=62;
+    ctx.fillStyle='rgba(8,4,22,.65)'; rr(bx-6,by-20,bw+12,32,11); ctx.fill();
     ctx.fillStyle='rgba(255,255,255,.14)'; rr(bx,by,bw,8,4); ctx.fill();
     var fill=G.boost>0?G.boost/3.2:G.energy/8; var gg=ctx.createLinearGradient(bx,0,bx+bw,0); gg.addColorStop(0,'#FFD000'); gg.addColorStop(1,G.boost>0?'#fff':'#FF7A00');
     ctx.fillStyle=gg; if(fill>0){ ctx.shadowColor='#FFD000'; ctx.shadowBlur=G.boost>0?14:6; rr(bx,by,Math.max(8,bw*fill),8,4); ctx.fill(); ctx.shadowBlur=0; }
-    ctx.fillStyle='#fff'; ctx.font='900 8px system-ui'; ctx.textAlign='center'; ctx.fillText(G.boost>0?'DASH ACTIVE':'DASH',W/2,by-12+2); ctx.textAlign='left';
+    ctx.fillStyle='#fff'; ctx.font='900 8px system-ui'; ctx.textAlign='center'; ctx.fillText(G.boost>0?'DASH ACTIVE':'DASH',W/2,by-11); ctx.textAlign='left';
     ctx.restore();
   }
   function render(){
@@ -3164,8 +3185,9 @@ button.dsChip{cursor:pointer}
   }
 
   /* ===== OVERLAYS ===== */
-  function ov(html){ var o=$('dsOv'); o.innerHTML=html; o.classList.remove('hide'); }
-  function hideOv(){ $('dsOv').classList.add('hide'); }
+  function setPad(on){ var p=$('dsPad'); if(p) p.style.display=on?'flex':'none'; }
+  function ov(html){ var o=$('dsOv'); o.innerHTML=html; o.classList.remove('hide'); setPad(false); }
+  function hideOv(){ $('dsOv').classList.add('hide'); setPad(true); }
   function costLabel(){ var free=Math.max(0,FREE_DAILY-status.plays); return free>0?'▶ PLAY FREE':'▶ PLAY · '+money(FEE); }
   function showMenu(msg){
     st='idle'; idleState();
@@ -3176,7 +3198,9 @@ button.dsChip{cursor:pointer}
       '<div class="dsRow"><div><b>'+status.best+'</b>best</div><div><b>'+status.pts+'/'+PTS_MAX_DAY+'</b>pts today</div><div><b>'+pts()+'/100</b>total pts</div></div>'+
       '<div class="dsBar"><i style="width:'+Math.min(100,pts())+'%"></i></div>'+
       (broke?'<button class="dsPlay" onclick="showPage(\'wallet\')">💰 ADD MONEY TO PLAY</button>':'<button class="dsPlay" onclick="dashPlay()">'+costLabel()+'</button>')+
-      '<button class="dsAlt" onclick="dashRedeem()">🎁 Redeem points for data</button>');
+      '<button class="dsAlt" onclick="dashRedeem()">🎁 Redeem points for data</button>'+
+      '<p class="dsHow">Tap JUMP (twice = double jump) · SLIDE under drones · collect coins to charge DASH</p>'+
+      '<div class="dsBoardBox"><b>🏆 Top runners</b><div id="dsBoard">'+(boardHtml||'Loading...')+'</div></div>');
     updateChips();
   }
   function updateChips(){ var a=$('dsPts'),b=$('dsBal'); if(a)a.innerText=pts(); if(b)b.innerText=bal().toFixed(2); }
@@ -3236,7 +3260,7 @@ button.dsChip{cursor:pointer}
       var r=await claim();
       if(!r.ok){ await loadStatus(); showMenu(r.msg); return; }
       status.plays+=1; run={id:r.id,free:r.free,start:Date.now()}; reset(); G.t=0; st='run'; lastT=performance.now(); hideOv(); updateChips();
-      ftext(120,200,r.free?'FREE RUN — GO!':'GO!','#FFFFFF'); sfx('dash');
+      ftext(120,GY-200,r.free?'FREE RUN — GO!':'GO!','#FFFFFF'); sfx('go');
     }catch(e){ showMenu('Network problem. Try again.'); }
     finally{ busy=false; }
   };
@@ -3261,20 +3285,21 @@ button.dsChip{cursor:pointer}
 
   /* ===== LEADERBOARD ===== */
   async function loadBoard(){
-    var el=$('dsBoard'); if(!el) return;
     try{
       var all=await getCloud('/dash'), rows=[];
       Object.keys(all||{}).forEach(function(k){ var v=all[k]; if(v&&v.best>0) rows.push({n:v.name||'Runner',b:v.best,me:k===K()}); });
-      rows.sort(function(a,b){ return b.b-a.b; }); rows=rows.slice(0,5);
-      var medal=['🥇','🥈','🥉','4️⃣','5️⃣'];
-      el.innerHTML=rows.length?rows.map(function(r,i){ return '<div class="dsRank"><span>'+medal[i]+' '+esc(r.n)+(r.me?' <b style="color:#FFD000">(you)</b>':'')+'</span><b>'+r.b+'</b></div>'; }).join(''):'Be the first on the board!';
-    }catch(e){ el.innerText='Could not load the leaderboard.'; }
+      rows.sort(function(a,b){ return b.b-a.b; }); rows=rows.slice(0,3);
+      var medal=['🥇','🥈','🥉'];
+      boardHtml=rows.length?rows.map(function(r,i){ return '<div class="dsRank"><span>'+medal[i]+' '+esc(r.n)+(r.me?' <b style="color:#FFD000">(you)</b>':'')+'</span><b>'+r.b+'</b></div>'; }).join(''):'Be the first on the board!';
+    }catch(e){ boardHtml='Could not load the leaderboard.'; }
+    var el=$('dsBoard'); if(el) el.innerHTML=boardHtml;
   }
 
   /* ===== PAGE ENTER / LEAVE ===== */
   function init(){
     if(ready) return; ready=true;
-    cv=$('dsCanvas'); dpr=Math.min(2,window.devicePixelRatio||1); cv.width=W*dpr; cv.height=H*dpr; ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+    var ar=Math.max(1.3,Math.min(2.1,(window.innerHeight||700)/(window.innerWidth||400))); H=Math.round(Math.max(500,Math.min(720,W*ar))); GY=H-100;
+    cv=$('dsCanvas'); cv.style.setProperty('--ar',(W/H).toFixed(4)); cv.style.aspectRatio=W+'/'+H; dpr=Math.min(2,window.devicePixelRatio||1); cv.width=W*dpr; cv.height=H*dpr; ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
     buildArt(); idleState(); bindInput();
   }
   async function enter(){
