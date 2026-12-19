@@ -3828,4 +3828,87 @@ button.dsChip{cursor:pointer}
 })();
 </script>
 
+<script>
+/* ===== DataMart auto-send for MTN orders ===== */
+(function(){
+  var busy={};
+  function sizeOk(s){ return /^\s*\d+(\.\d+)?\s*GB\s*$/i.test(s||''); }
+  function isAuto(o){ return !!(o&&o.id&&o.net==='MTN'&&o.status==='PENDING'&&!o.rewardRedeem&&sizeOk(o.size)); }
+  function tsOfId(id){ return Number(String(id||'').replace(/\D/g,''))||0; }
+
+  /* the moment auto-send was switched on; older orders are never touched */
+  var fromP=null;
+  function autoFrom(){
+    if(!fromP) fromP=(async function(){
+      var f=Number(await getCloud('/cfg/dmAutoFrom'))||0;
+      if(!f){ f=Date.now(); await putCloud('/cfg/dmAutoFrom',f); }
+      return f;
+    })().catch(function(){ fromP=null; return 0; });
+    return fromP;
+  }
+
+  /* same bookkeeping as "Mark Sent", without the pop-ups */
+  async function finish(id){
+    var flipped=false;
+    try{ flipped=await mkTx('/dataOrders/'+safeKey(id)+'/status',function(v){ return v==='PENDING'?'SENT':undefined; }); }catch(e){ return; }
+    if(!flipped) return; /* another device already finished it */
+    var o=await getCloud('/dataOrders/'+safeKey(id)); if(!o) return;
+    o.status='SENT'; o.autoSent=true;
+    try{ await rsPay(o,1); }catch(e){}
+    if(!o.guest){
+      try{ var su=await getCloud('/users/'+safeKey(o.user)); if(su&&su.id) DB.users[o.user]=su; }catch(e){}
+      var u=fixUser(o.user);
+      var uu=toArr(u.dataOrders).find(function(x){ return x.id===id; }); if(uu) uu.status='SENT';
+      if(!o.rewardRedeem&&!o.pointsAwarded){ u.rewardPoints=(Number(u.rewardPoints)||0)+10; o.pointsAwarded=true; }
+      await patchUser(o.user);
+    }
+    await patchListItem('dataOrders',o);
+    try{ notifyTelegram('✅ <b>Data Sent (auto)</b>\n'+esc(o.net)+' '+esc(o.size)+' to '+esc(o.phone)+'\nUser: '+esc(o.user)); }catch(e){}
+    try{ if(typeof renderAdmin==='function') renderAdmin(); }catch(e){}
+    try{ if(typeof norm==='function'&&norm(currentUser)===norm(o.user)){ updateUI(); renderBundles(); } }catch(e){}
+  }
+
+  async function send(id){
+    if(busy[id]) return; busy[id]=1;
+    try{
+      if(!(await autoFrom())) return;
+      var r=await fetch('/api/datamart/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
+      var j={}; try{ j=await r.json(); }catch(e){}
+      if(j.state==='SUCCESS') await finish(id);
+      else if(j.state==='FAILED'&&j.fresh){
+        try{ notifyTelegram('⚠️ <b>DataMart could not send</b>\nOrder '+esc(id)+'\n'+esc(j.message||'')+'\nSend it manually or refund.'); }catch(e){}
+      }
+    }catch(e){}
+    finally{ setTimeout(function(){ delete busy[id]; },20000); }
+  }
+
+  /* every paid MTN order is written as PENDING: start the send right after that write */
+  var prevPut=putCloud;
+  putCloud=async function(path,data){
+    var r=await prevPut.apply(this,arguments);
+    try{
+      var p=String(path).split('/').filter(Boolean);
+      if(p[0]==='dataOrders'&&p.length===2&&isAuto(data)&&!data.dm) send(data.id);
+    }catch(e){}
+    return r;
+  };
+
+  /* safety net while the admin page is open: finish delivered orders, retry unanswered ones */
+  async function sweep(){
+    var m=document.getElementById('adminMain'); if(!m||m.classList.contains('hidden')) return;
+    try{
+      var from=await autoFrom(); if(!from) return;
+      var all=toArr(await getCloud('/dataOrders'));
+      for(var i=0;i<all.length;i++){
+        var o=all[i]; if(!isAuto(o)||tsOfId(o.id)<from) continue;
+        var s=o.dm&&o.dm.state;
+        if(s==='SUCCESS') await finish(o.id);
+        else if(!s||s==='SENDING') await send(o.id);
+      }
+    }catch(e){}
+  }
+  setInterval(sweep,30000); setTimeout(sweep,5000);
+})();
+</script>
+
 </body></html>
